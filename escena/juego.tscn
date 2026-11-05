@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" uid="uid://bu644esaou232" path="res://escena/jugador.tscn" id="2_10q6o"]
 [ext_resource type="Texture2D" uid="uid://cojslvqchwgbv" path="res://graficos/objetos/roca1.png" id="3_0sthe"]
 [ext_resource type="PackedScene" uid="uid://cxl0a0bhd8x43" path="res://escena/arbol1.tscn" id="4_jlx41"]
+[ext_resource type="PackedScene" uid="uid://plpwqahm6tsr" path="res://escena/arbusto.tscn" id="5_1ldsr"]
+[ext_resource type="PackedScene" uid="uid://c56t7s3b3lrca" path="res://escena/arbolpeq.tscn" id="6_63sal"]
 
 [node name="Juego" type="Node2D" unique_id=538478976]
 y_sort_enabled = true
@@ -58,3 +60,48 @@ position = Vector2(-434, -203)
 
 [node name="Arbol4" parent="Nivel1/Entidades" unique_id=1944999039 instance=ExtResource("4_jlx41")]
 position = Vector2(471, -202)
+
+[node name="Arbusto" parent="Nivel1/Entidades" unique_id=415955914 instance=ExtResource("5_1ldsr")]
+position = Vector2(-230, -436)
+
+[node name="Arbusto2" parent="Nivel1/Entidades" unique_id=841337575 instance=ExtResource("5_1ldsr")]
+position = Vector2(230, -435)
+
+[node name="Arbolpeq" parent="Nivel1/Entidades" unique_id=336387377 instance=ExtResource("6_63sal")]
+position = Vector2(-173, 66)
+
+[node name="Arbolpeq2" parent="Nivel1/Entidades" unique_id=1656812450 instance=ExtResource("6_63sal")]
+position = Vector2(-346, 197)
+
+[node name="Arbolpeq3" parent="Nivel1/Entidades" unique_id=350128325 instance=ExtResource("6_63sal")]
+position = Vector2(503, 95)
+
+[node name="Arbolpeq4" parent="Nivel1/Entidades" unique_id=2016330069 instance=ExtResource("6_63sal")]
+position = Vector2(806, -86)
+
+[node name="Arbolpeq5" parent="Nivel1/Entidades" unique_id=641942904 instance=ExtResource("6_63sal")]
+position = Vector2(813, 167)
+
+[node name="Arbolpeq6" parent="Nivel1/Entidades" unique_id=923905256 instance=ExtResource("6_63sal")]
+position = Vector2(-108, -175)
+
+[node name="Arbolpeq7" parent="Nivel1/Entidades" unique_id=396533881 instance=ExtResource("6_63sal")]
+position = Vector2(299, -199)
+
+[node name="Arbolpeq8" parent="Nivel1/Entidades" unique_id=1026010531 instance=ExtResource("6_63sal")]
+position = Vector2(121, 288)
+
+[node name="Arbolpeq9" parent="Nivel1/Entidades" unique_id=1762015671 instance=ExtResource("6_63sal")]
+position = Vector2(-727, -177)
+
+[node name="Arbolpeq10" parent="Nivel1/Entidades" unique_id=1023418951 instance=ExtResource("6_63sal")]
+position = Vector2(-743, 270)
+
+[node name="Arbolpeq11" parent="Nivel1/Entidades" unique_id=1156932960 instance=ExtResource("6_63sal")]
+position = Vector2(-535, -43)
+
+[node name="Arbolpeq12" parent="Nivel1/Entidades" unique_id=1527411899 instance=ExtResource("6_63sal")]
+position = Vector2(825, -341)
+
+[node name="Arbolpeq13" parent="Nivel1/Entidades" unique_id=1378706047 instance=ExtResource("6_63sal")]
+position = Vector2(-206, 390)

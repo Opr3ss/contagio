@@ -1,0 +1,110 @@
+[gd_scene format=3 uid="uid://plpwqahm6tsr"]
+
+[ext_resource type="Texture2D" uid="uid://btm6wl3dg7dg4" path="res://graficos/objetos/tree3.png" id="1_u3u2j"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_madfs"]
+radius = 31.0
+height = 134.0
+
+[node name="Arbusto" type="StaticBody2D" unique_id=415955914]
+y_sort_enabled = true
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1895946211]
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D2" type="Sprite2D" parent="." unique_id=766108318]
+position = Vector2(0, 13)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D3" type="Sprite2D" parent="." unique_id=2095621138]
+position = Vector2(0, 27)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D4" type="Sprite2D" parent="." unique_id=507373740]
+position = Vector2(0, 42)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D5" type="Sprite2D" parent="." unique_id=505323581]
+position = Vector2(-21, 3)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D6" type="Sprite2D" parent="." unique_id=1853884591]
+position = Vector2(-21, 16)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D7" type="Sprite2D" parent="." unique_id=1337604816]
+position = Vector2(-21, 30)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D8" type="Sprite2D" parent="." unique_id=1343216339]
+position = Vector2(-21, 45)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D9" type="Sprite2D" parent="." unique_id=690248029]
+position = Vector2(24, 4)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D10" type="Sprite2D" parent="." unique_id=1279088233]
+position = Vector2(24, 17)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D11" type="Sprite2D" parent="." unique_id=672489882]
+position = Vector2(24, 31)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D12" type="Sprite2D" parent="." unique_id=1827810000]
+position = Vector2(24, 46)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D13" type="Sprite2D" parent="." unique_id=626131924]
+position = Vector2(0, 57)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D14" type="Sprite2D" parent="." unique_id=1359734961]
+position = Vector2(0, 70)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D15" type="Sprite2D" parent="." unique_id=1741496967]
+position = Vector2(0, 84)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D16" type="Sprite2D" parent="." unique_id=1783691774]
+position = Vector2(0, 99)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D17" type="Sprite2D" parent="." unique_id=1395501575]
+position = Vector2(-21, 60)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D18" type="Sprite2D" parent="." unique_id=1505206901]
+position = Vector2(-21, 73)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D19" type="Sprite2D" parent="." unique_id=201914520]
+position = Vector2(-21, 87)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D20" type="Sprite2D" parent="." unique_id=490441561]
+position = Vector2(-21, 102)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D21" type="Sprite2D" parent="." unique_id=1810376821]
+position = Vector2(24, 61)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D22" type="Sprite2D" parent="." unique_id=758561097]
+position = Vector2(24, 74)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D23" type="Sprite2D" parent="." unique_id=1891033415]
+position = Vector2(24, 88)
+texture = ExtResource("1_u3u2j")
+
+[node name="Sprite2D24" type="Sprite2D" parent="." unique_id=836136481]
+position = Vector2(24, 103)
+texture = ExtResource("1_u3u2j")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2120097410]
+y_sort_enabled = true
+position = Vector2(0, 61)
+shape = SubResource("CapsuleShape2D_madfs")
