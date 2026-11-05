@@ -9,3 +9,11 @@ script = ExtResource("1_ta1kl")
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1838551069]
 texture_filter = 1
 texture = ExtResource("2_vua51")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=101934256]
+limit_left = -1000
+limit_top = -560
+limit_right = 1000
+limit_bottom = 560
+position_smoothing_enabled = true
+position_smoothing_speed = 30.0

@@ -5,7 +5,5 @@ var velocidad: int = 5
 
 func _physics_process(delta: float) -> void:
 	direccion = Input.get_vector("izquierda", "derecha", "arriba", "abajo")
-	
-	
 	position += direccion * velocidad
 	

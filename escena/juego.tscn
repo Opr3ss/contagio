@@ -4,12 +4,15 @@
 [ext_resource type="PackedScene" uid="uid://bu644esaou232" path="res://escena/jugador.tscn" id="2_10q6o"]
 
 [node name="Juego" type="Node2D" unique_id=538478976]
+metadata/_edit_horizontal_guides_ = [451.0, -434.0]
+metadata/_edit_vertical_guides_ = [-1100.0, 1100.0]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=348924686]
 
 [node name="EscenaHospital" type="Sprite2D" parent="." unique_id=442927157]
 texture_filter = 1
-position = Vector2(0, -1)
+position = Vector2(-1.48415575e-05, 7.987022e-06)
+scale = Vector2(1.2158139, 1.1991234)
 texture = ExtResource("1_qaues")
 
 [node name="Jugador" parent="." unique_id=532259894 instance=ExtResource("2_10q6o")]
