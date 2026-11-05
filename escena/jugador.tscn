@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://bu644esaou232"]
+
+[ext_resource type="Script" uid="uid://cq701hultevqa" path="res://escena/jugador.gd" id="1_ta1kl"]
+[ext_resource type="Texture2D" uid="uid://bn4yntwewt4us" path="res://graficos/jugador/Idle/rotations/south.png" id="2_vua51"]
+
+[node name="Jugador" type="Node2D" unique_id=532259894]
+script = ExtResource("1_ta1kl")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1838551069]
+texture_filter = 1
+texture = ExtResource("2_vua51")
