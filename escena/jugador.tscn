@@ -3,10 +3,15 @@
 [ext_resource type="Script" uid="uid://cq701hultevqa" path="res://escena/jugador.gd" id="1_ta1kl"]
 [ext_resource type="Texture2D" uid="uid://bn4yntwewt4us" path="res://graficos/jugador/Idle/rotations/south.png" id="2_vua51"]
 
-[node name="Jugador" type="Node2D" unique_id=532259894]
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_madfs"]
+radius = 8.0
+height = 20.0
+
+[node name="Jugador" type="CharacterBody2D" unique_id=6123591]
 script = ExtResource("1_ta1kl")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1838551069]
+y_sort_enabled = true
 texture_filter = 1
 texture = ExtResource("2_vua51")
 
@@ -17,3 +22,7 @@ limit_right = 1000
 limit_bottom = 560
 position_smoothing_enabled = true
 position_smoothing_speed = 30.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1662506416]
+position = Vector2(0, 16)
+shape = SubResource("CapsuleShape2D_madfs")

@@ -2,17 +2,59 @@
 
 [ext_resource type="Texture2D" uid="uid://b0sts7fxjx3uj" path="res://graficos/Escena Hospital.png" id="1_qaues"]
 [ext_resource type="PackedScene" uid="uid://bu644esaou232" path="res://escena/jugador.tscn" id="2_10q6o"]
+[ext_resource type="Texture2D" uid="uid://cojslvqchwgbv" path="res://graficos/objetos/roca1.png" id="3_0sthe"]
+[ext_resource type="PackedScene" uid="uid://cxl0a0bhd8x43" path="res://escena/arbol1.tscn" id="4_jlx41"]
 
 [node name="Juego" type="Node2D" unique_id=538478976]
+y_sort_enabled = true
 metadata/_edit_horizontal_guides_ = [451.0, -434.0]
 metadata/_edit_vertical_guides_ = [-1100.0, 1100.0]
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=348924686]
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1187625171]
 
-[node name="EscenaHospital" type="Sprite2D" parent="." unique_id=442927157]
+[node name="Nivel1" type="Node2D" parent="." unique_id=160339931]
+
+[node name="Mapa" type="Sprite2D" parent="Nivel1" unique_id=442927157]
 texture_filter = 1
 position = Vector2(-1.48415575e-05, 7.987022e-06)
 scale = Vector2(1.2158139, 1.1991234)
 texture = ExtResource("1_qaues")
 
-[node name="Jugador" parent="." unique_id=532259894 instance=ExtResource("2_10q6o")]
+[node name="Entidades" type="Node2D" parent="Nivel1" unique_id=727202276]
+y_sort_enabled = true
+
+[node name="Jugador" parent="Nivel1/Entidades" unique_id=532259894 instance=ExtResource("2_10q6o")]
+
+[node name="Roca1" type="Sprite2D" parent="Nivel1/Entidades" unique_id=1819809650]
+texture_filter = 1
+position = Vector2(-308, -184)
+scale = Vector2(1.5, 1.375)
+texture = ExtResource("3_0sthe")
+
+[node name="Roca5" type="Sprite2D" parent="Nivel1/Entidades" unique_id=632797847]
+position = Vector2(63, 38)
+texture = ExtResource("3_0sthe")
+
+[node name="Roca2" type="Sprite2D" parent="Nivel1/Entidades" unique_id=444303097]
+position = Vector2(-422, 165)
+texture = ExtResource("3_0sthe")
+
+[node name="Roca3" type="Sprite2D" parent="Nivel1/Entidades" unique_id=1839426095]
+position = Vector2(229, 378)
+texture = ExtResource("3_0sthe")
+
+[node name="Roca4" type="Sprite2D" parent="Nivel1/Entidades" unique_id=1886418645]
+position = Vector2(728, -178)
+texture = ExtResource("3_0sthe")
+
+[node name="Arbol1" parent="Nivel1/Entidades" unique_id=1480749761 instance=ExtResource("4_jlx41")]
+position = Vector2(293, 188)
+
+[node name="Arbol2" parent="Nivel1/Entidades" unique_id=1661323125 instance=ExtResource("4_jlx41")]
+position = Vector2(-518, 300)
+
+[node name="Arbol3" parent="Nivel1/Entidades" unique_id=1434173029 instance=ExtResource("4_jlx41")]
+position = Vector2(-434, -203)
+
+[node name="Arbol4" parent="Nivel1/Entidades" unique_id=1944999039 instance=ExtResource("4_jlx41")]
+position = Vector2(471, -202)

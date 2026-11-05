@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://cxl0a0bhd8x43"]
+
+[ext_resource type="Texture2D" uid="uid://cs2ytluv43my3" path="res://graficos/objetos/tree1.png" id="1_c2scn"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_madfs"]
+radius = 26.0
+height = 70.0
+
+[node name="Arbol1" type="StaticBody2D" unique_id=1480749761]
+y_sort_enabled = true
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1054616822]
+texture_filter = 1
+position = Vector2(-0.4999884, -0.50001717)
+scale = Vector2(3.4375, 3.479167)
+texture = ExtResource("1_c2scn")
+offset = Vector2(0, -9.5)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=96858207]
+position = Vector2(-1, 12)
+shape = SubResource("CapsuleShape2D_madfs")
