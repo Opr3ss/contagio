@@ -1,9 +1,11 @@
 extends CharacterBody2D
 
-#20% mas lento que el jugador (200)
-const VELOCIDAD_BASE = 160.0
+const VELOCIDAD_BASE = 128.0
 
 @export var velocidad: float = VELOCIDAD_BASE
+
+#Distancia a la que el enemigo se detiene al alcanzar al jugador
+@export var distancia_contacto := 10.0
 
 #Referencia al nodo de la animación
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -13,9 +15,14 @@ var objetivo: Node2D = null
 func _ready() -> void:
 	objetivo = get_tree().get_first_node_in_group("jugador")
 
-#Movimiento: persigue al jugador y choca con el resto del mundo
+#Movimiento persigue al jugador y choca con el resto del mundo
 func _physics_process(_delta: float) -> void:
 	if objetivo == null:
+		velocity = Vector2.ZERO
+		return
+
+	#Se detiene al contacto
+	if global_position.distance_to(objetivo.global_position) <= distancia_contacto:
 		velocity = Vector2.ZERO
 		return
 
@@ -34,7 +41,7 @@ func _physics_process(_delta: float) -> void:
 	position.x = clamp(position.x, Limites.IZQUIERDA, Limites.DERECHA)
 	position.y = clamp(position.y, Limites.ARRIBA, Limites.ABAJO)
 	
-	# Animaciones segun la dirección dominante (solo hay 4 direcciones)
+	# Animacion segun dirección  
 	if abs(direccion.x) > abs(direccion.y):
 		
 		if direccion.x > 0:

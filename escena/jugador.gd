@@ -2,8 +2,14 @@ extends CharacterBody2D
 
 const velocidad = 200.0
 
+#Al tocar un enemigo el jugador se mueve mas lento
+@export var factor_ralentizacion := 0.8
+
 #Referencia al nodo de la animación
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
+
+#Detecta enemigos en contacto (no bloquean el movimiento)
+@onready var detector_enemigos: Area2D = $DetectorEnemigos
 
 #Movimiento
 func _physics_process(_delta: float) -> void:
@@ -11,10 +17,16 @@ func _physics_process(_delta: float) -> void:
 	var direction_y = Input.get_axis("arriba", "abajo")
 	var input_dir = Vector2(direction_x, direction_y)
 	
-	if input_dir != Vector2.ZERO:
-		var direction = input_dir.normalized() #para que no aumente la velocidad en diagonal
+	#Al tocar un enemigo se ralentiza
+	var velocidad_actual := velocidad
+	if detector_enemigos.has_overlapping_bodies():
+		velocidad_actual *= factor_ralentizacion
 		
-		velocity = direction * velocidad
+	#Para que no aumente la velocidad en diagonal
+	if input_dir != Vector2.ZERO:
+		var direction = input_dir.normalized() 
+		
+		velocity = direction * velocidad_actual
 	else:
 		velocity.x = move_toward(velocity.x, 0, velocidad)
 		velocity.y = move_toward(velocity.y, 0, velocidad)
