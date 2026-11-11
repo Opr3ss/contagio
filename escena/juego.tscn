@@ -6,6 +6,13 @@
 [ext_resource type="PackedScene" uid="uid://cxl0a0bhd8x43" path="res://escena/arbol1.tscn" id="4_jlx41"]
 [ext_resource type="PackedScene" uid="uid://plpwqahm6tsr" path="res://escena/arbusto.tscn" id="5_1ldsr"]
 [ext_resource type="PackedScene" uid="uid://c56t7s3b3lrca" path="res://escena/arbolpeq.tscn" id="6_63sal"]
+[ext_resource type="PackedScene" path="res://escena/enemigo.tscn" id="7_enemigo"]
+[ext_resource type="SpriteFrames" path="res://escena/enemigos/virus_white.tres" id="8_virus_white"]
+[ext_resource type="SpriteFrames" path="res://escena/enemigos/virus_purple.tres" id="9_virus_purple"]
+[ext_resource type="SpriteFrames" path="res://escena/enemigos/virus_green.tres" id="10_virus_green"]
+[ext_resource type="SpriteFrames" path="res://escena/enemigos/bacteria_green.tres" id="11_bacteria_green"]
+[ext_resource type="SpriteFrames" path="res://escena/enemigos/bacteria_red.tres" id="12_bacteria_red"]
+[ext_resource type="SpriteFrames" path="res://escena/enemigos/boss.tres" id="13_boss"]
 
 [node name="Juego" type="Node2D" unique_id=538478976]
 y_sort_enabled = true
@@ -25,7 +32,8 @@ texture = ExtResource("1_qaues")
 [node name="Entidades" type="Node2D" parent="Nivel1" unique_id=727202276]
 y_sort_enabled = true
 
-[node name="Jugador" parent="Nivel1/Entidades" unique_id=532259894 instance=ExtResource("2_10q6o")]
+[node name="Jugador" parent="Nivel1/Entidades" unique_id=532259894 groups=["jugador"] instance=ExtResource("2_10q6o")]
+collision_mask = 3
 
 [node name="Roca1" type="Sprite2D" parent="Nivel1/Entidades" unique_id=1819809650]
 texture_filter = 1
@@ -105,3 +113,46 @@ position = Vector2(825, -341)
 
 [node name="Arbolpeq13" parent="Nivel1/Entidades" unique_id=1378706047 instance=ExtResource("6_63sal")]
 position = Vector2(-206, 390)
+
+[node name="VirusBlanco1" parent="Nivel1/Entidades" instance=ExtResource("7_enemigo")]
+position = Vector2(0, -250)
+
+[node name="AnimatedSprite2D" parent="Nivel1/Entidades/VirusBlanco1" index="0"]
+sprite_frames = ExtResource("8_virus_white")
+
+[node name="VirusBlanco2" parent="Nivel1/Entidades" instance=ExtResource("7_enemigo")]
+position = Vector2(-600, -350)
+
+[node name="AnimatedSprite2D" parent="Nivel1/Entidades/VirusBlanco2" index="0"]
+sprite_frames = ExtResource("8_virus_white")
+
+[node name="VirusVerde1" parent="Nivel1/Entidades" instance=ExtResource("7_enemigo")]
+position = Vector2(600, 250)
+
+[node name="AnimatedSprite2D" parent="Nivel1/Entidades/VirusVerde1" index="0"]
+sprite_frames = ExtResource("10_virus_green")
+
+[node name="VirusMorado1" parent="Nivel1/Entidades" instance=ExtResource("7_enemigo")]
+position = Vector2(-800, 400)
+
+[node name="AnimatedSprite2D" parent="Nivel1/Entidades/VirusMorado1" index="0"]
+sprite_frames = ExtResource("9_virus_purple")
+
+[node name="BacteriaRoja1" parent="Nivel1/Entidades" instance=ExtResource("7_enemigo")]
+position = Vector2(400, -400)
+
+[node name="AnimatedSprite2D" parent="Nivel1/Entidades/BacteriaRoja1" index="0"]
+sprite_frames = ExtResource("12_bacteria_red")
+
+[node name="BacteriaVerde1" parent="Nivel1/Entidades" instance=ExtResource("7_enemigo")]
+position = Vector2(860, 30)
+
+[node name="AnimatedSprite2D" parent="Nivel1/Entidades/BacteriaVerde1" index="0"]
+sprite_frames = ExtResource("11_bacteria_green")
+
+[node name="Boss" parent="Nivel1/Entidades" instance=ExtResource("7_enemigo")]
+position = Vector2(-100, 400)
+scale = Vector2(2, 2)
+
+[node name="AnimatedSprite2D" parent="Nivel1/Entidades/Boss" index="0"]
+sprite_frames = ExtResource("13_boss")

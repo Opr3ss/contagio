@@ -2,11 +2,6 @@ extends CharacterBody2D
 
 const velocidad = 200.0
 
-const LIMITE_IZQUIERDA = -950
-const LIMITE_DERECHA = 950   
-const LIMITE_ARRIBA = -430
-const LIMITE_ABAJO = 430     
-
 #Referencia al nodo de la animación
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 
@@ -27,8 +22,8 @@ func _physics_process(_delta: float) -> void:
 	move_and_slide()
 	
 	#Limites mapa
-	position.x = clamp(position.x, LIMITE_IZQUIERDA, LIMITE_DERECHA)
-	position.y = clamp(position.y, LIMITE_ARRIBA, LIMITE_ABAJO)
+	position.x = clamp(position.x, Limites.IZQUIERDA, Limites.DERECHA)
+	position.y = clamp(position.y, Limites.ARRIBA, Limites.ABAJO)
 	
 # Animaciones correr
 	if velocity.length() > 0:

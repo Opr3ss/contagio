@@ -1,0 +1,41 @@
+[gd_resource type="SpriteFrames" load_steps=5 format=3]
+
+[ext_resource type="Texture2D" uid="uid://cwniqp4v5owog" path="res://graficos/enemigos/boss/south.png" id="1_abajo"]
+[ext_resource type="Texture2D" uid="uid://4xc2n5vkee37" path="res://graficos/enemigos/boss/east.png" id="2_der"]
+[ext_resource type="Texture2D" uid="uid://c7krjypu1nme1" path="res://graficos/enemigos/boss/west.png" id="3_izq"]
+[ext_resource type="Texture2D" uid="uid://c0cgyjwcnq66j" path="res://graficos/enemigos/boss/north.png" id="4_arriba"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_abajo")
+}],
+"loop": 1,
+"name": &"mover_abajo",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_der")
+}],
+"loop": 1,
+"name": &"mover_der",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_izq")
+}],
+"loop": 1,
+"name": &"mover_izq",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_arriba")
+}],
+"loop": 1,
+"name": &"mover_arriba",
+"speed": 5.0
+}]

@@ -1,0 +1,41 @@
+[gd_resource type="SpriteFrames" load_steps=5 format=3]
+
+[ext_resource type="Texture2D" uid="uid://b4wqj4rfmkcl8" path="res://graficos/enemigos/virus_purple/south.png" id="1_abajo"]
+[ext_resource type="Texture2D" uid="uid://dqpk5kcaiv3fx" path="res://graficos/enemigos/virus_purple/east.png" id="2_der"]
+[ext_resource type="Texture2D" uid="uid://2t618rppaf6p" path="res://graficos/enemigos/virus_purple/west.png" id="3_izq"]
+[ext_resource type="Texture2D" uid="uid://chh60xicyi54y" path="res://graficos/enemigos/virus_purple/north.png" id="4_arriba"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_abajo")
+}],
+"loop": 1,
+"name": &"mover_abajo",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_der")
+}],
+"loop": 1,
+"name": &"mover_der",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_izq")
+}],
+"loop": 1,
+"name": &"mover_izq",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_arriba")
+}],
+"loop": 1,
+"name": &"mover_arriba",
+"speed": 5.0
+}]
