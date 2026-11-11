@@ -71,7 +71,7 @@ animations = [{
 "texture": ExtResource("26_oxpck")
 }],
 "loop": 1,
-"name": &"run_abajo",
+"name": &"mover_abajo",
 "speed": 5.0
 }, {
 "frames": [{
@@ -100,7 +100,7 @@ animations = [{
 "texture": ExtResource("18_gtry1")
 }],
 "loop": 1,
-"name": &"run_arriba",
+"name": &"mover_arriba",
 "speed": 5.0
 }, {
 "frames": [{
@@ -129,7 +129,7 @@ animations = [{
 "texture": ExtResource("10_wsqii")
 }],
 "loop": 1,
-"name": &"run_der",
+"name": &"mover_der",
 "speed": 5.0
 }, {
 "frames": [{
@@ -158,7 +158,7 @@ animations = [{
 "texture": ExtResource("34_xq0xl")
 }],
 "loop": 1,
-"name": &"run_izq",
+"name": &"mover_izq",
 "speed": 5.0
 }]
 
@@ -176,13 +176,9 @@ script = ExtResource("1_ta1kl")
 y_sort_enabled = true
 texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_madfs")
-animation = &"run_izq"
+animation = &"mover_izq"
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=101934256]
-limit_left = -1000
-limit_top = -560
-limit_right = 1000
-limit_bottom = 560
 position_smoothing_enabled = true
 position_smoothing_speed = 30.0
 

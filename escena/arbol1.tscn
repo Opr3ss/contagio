@@ -12,7 +12,7 @@ y_sort_enabled = true
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1054616822]
 texture_filter = 1
 position = Vector2(-0.4999884, -0.50001717)
-scale = Vector2(3.4375, 3.479167)
+scale = Vector2(3.5, 3.5)
 texture = ExtResource("1_c2scn")
 offset = Vector2(0, -9.5)
 

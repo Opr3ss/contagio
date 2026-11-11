@@ -17,46 +17,48 @@
 
 [node name="Juego" type="Node2D" unique_id=538478976]
 y_sort_enabled = true
-metadata/_edit_horizontal_guides_ = [451.0, -434.0]
-metadata/_edit_vertical_guides_ = [-1100.0, 1100.0]
-
-[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1187625171]
 
 [node name="Nivel1" type="Node2D" parent="." unique_id=160339931]
 
 [node name="Mapa" type="Sprite2D" parent="Nivel1" unique_id=442927157]
 texture_filter = 1
 position = Vector2(-1.48415575e-05, 7.987022e-06)
-scale = Vector2(1.2158139, 1.1991234)
+scale = Vector2(1.2, 1.2)
 texture = ExtResource("1_qaues")
+
+[node name="Decoracion" type="Node2D" parent="Nivel1"]
+
+[node name="Roca1" type="Sprite2D" parent="Nivel1/Decoracion" unique_id=1819809650]
+texture_filter = 1
+position = Vector2(-308, -184)
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("3_0sthe")
+
+[node name="Roca5" type="Sprite2D" parent="Nivel1/Decoracion" unique_id=632797847]
+texture_filter = 1
+position = Vector2(63, 38)
+texture = ExtResource("3_0sthe")
+
+[node name="Roca2" type="Sprite2D" parent="Nivel1/Decoracion" unique_id=444303097]
+texture_filter = 1
+position = Vector2(-422, 165)
+texture = ExtResource("3_0sthe")
+
+[node name="Roca3" type="Sprite2D" parent="Nivel1/Decoracion" unique_id=1839426095]
+texture_filter = 1
+position = Vector2(229, 378)
+texture = ExtResource("3_0sthe")
+
+[node name="Roca4" type="Sprite2D" parent="Nivel1/Decoracion" unique_id=1886418645]
+texture_filter = 1
+position = Vector2(728, -178)
+texture = ExtResource("3_0sthe")
 
 [node name="Entidades" type="Node2D" parent="Nivel1" unique_id=727202276]
 y_sort_enabled = true
 
 [node name="Jugador" parent="Nivel1/Entidades" unique_id=532259894 groups=["jugador"] instance=ExtResource("2_10q6o")]
 collision_layer = 4
-
-[node name="Roca1" type="Sprite2D" parent="Nivel1/Entidades" unique_id=1819809650]
-texture_filter = 1
-position = Vector2(-308, -184)
-scale = Vector2(1.5, 1.375)
-texture = ExtResource("3_0sthe")
-
-[node name="Roca5" type="Sprite2D" parent="Nivel1/Entidades" unique_id=632797847]
-position = Vector2(63, 38)
-texture = ExtResource("3_0sthe")
-
-[node name="Roca2" type="Sprite2D" parent="Nivel1/Entidades" unique_id=444303097]
-position = Vector2(-422, 165)
-texture = ExtResource("3_0sthe")
-
-[node name="Roca3" type="Sprite2D" parent="Nivel1/Entidades" unique_id=1839426095]
-position = Vector2(229, 378)
-texture = ExtResource("3_0sthe")
-
-[node name="Roca4" type="Sprite2D" parent="Nivel1/Entidades" unique_id=1886418645]
-position = Vector2(728, -178)
-texture = ExtResource("3_0sthe")
 
 [node name="Arbol1" parent="Nivel1/Entidades" unique_id=1480749761 instance=ExtResource("4_jlx41")]
 position = Vector2(293, 188)
@@ -118,6 +120,7 @@ position = Vector2(-206, 390)
 [node name="Generador" type="Node" parent="Nivel1" unique_id=925645450]
 script = ExtResource("14_generador")
 escena_enemigo = ExtResource("7_enemigo")
+contenedor_ruta = NodePath("../Entidades")
 tipos = Array[SpriteFrames]([ExtResource("8_virus_white"), ExtResource("9_virus_purple"), ExtResource("10_virus_green"), ExtResource("11_bacteria_green"), ExtResource("12_bacteria_red")])
 pesos = Array[float]([1.0, 1.0, 1.0, 1.0, 1.0])
 sprite_boss = ExtResource("13_boss")

@@ -4,6 +4,9 @@ extends Node
 
 @export var escena_enemigo: PackedScene
 
+#Ruta al nodo y-sorted donde se van a colgar los enemigos (en juego.tscn: ../Entidades)
+@export_node_path("Node2D") var contenedor_ruta: NodePath
+
 @export_group("Tipos")
 @export var tipos: Array[SpriteFrames] = []
 @export var pesos: Array[float] = []
@@ -22,19 +25,50 @@ extends Node
 @export var margen_fuera_pantalla := 60.0
 @export var distancia_minima := 380.0
 
+const RADIO_APARICION := 12.0
+#Angulo opuesto: si el lado sorteado cae fuera del mapa se prueba el contrario
+const ANGULOS_ALTERNATIVOS = [0.0, PI]
+
 @onready var temporizador_enemigos: Timer = $TemporizadorEnemigos
 @onready var temporizador_boss: Timer = $TemporizadorBoss
-@onready var contenedor: Node2D = get_parent().get_node("Entidades") as Node2D
-@onready var jugador: Node2D = get_tree().get_first_node_in_group("jugador")
+@onready var contenedor: Node2D = _buscar_contenedor()
+
+#Se busca bajo demanda: el jugador puede instanciarse despues o renacer
+var _jugador: Node2D = null
+
+#Consulta reutilizada en cada aparicion (evita crear shapes cada vez)
+var _consulta_aparicion: PhysicsShapeQueryParameters2D
 
 var tiempo_inicio := 0
 
 func _ready() -> void:
 	tiempo_inicio = Time.get_ticks_msec()
+	
+	_crear_consulta_aparicion()
+	
 	temporizador_enemigos.timeout.connect(_on_temporizador_enemigos_timeout)
 	temporizador_boss.timeout.connect(_on_temporizador_boss_timeout)
 	temporizador_enemigos.start(intervalo_inicial)
 	temporizador_boss.start(retraso_primer_boss)
+
+func _buscar_contenedor() -> Node2D:
+	if contenedor_ruta.is_empty():
+		return null
+	return get_node_or_null(contenedor_ruta) as Node2D
+
+func _crear_consulta_aparicion() -> void:
+	var forma := CircleShape2D.new()
+	forma.radius = RADIO_APARICION
+	
+	_consulta_aparicion = PhysicsShapeQueryParameters2D.new()
+	_consulta_aparicion.shape = forma
+	_consulta_aparicion.collision_mask = 1
+	_consulta_aparicion.collide_with_bodies = true
+
+func _obtener_jugador() -> Node2D:
+	if not is_instance_valid(_jugador):
+		_jugador = get_tree().get_first_node_in_group("jugador") as Node2D
+	return _jugador
 
 func _on_temporizador_enemigos_timeout() -> void:
 	var frames := _elegir_tipo()
@@ -74,47 +108,66 @@ func _elegir_tipo() -> SpriteFrames:
 	return tipos[tipos.size() - 1]
 
 func _crear_enemigo(frames: SpriteFrames, escala: Vector2) -> void:
+	if escena_enemigo == null or contenedor == null:
+		push_error("Generador sin 'escena_enemigo' o 'contenedor' asignado")
+		return
+	
 	var punto := _punto_aparicion()
 	if punto == Vector2.INF:
 		return
 	
-	var enemigo := escena_enemigo.instantiate() as CharacterBody2D
-	var sprite := enemigo.get_node("AnimatedSprite2D") as AnimatedSprite2D
-	sprite.sprite_frames = frames
-	enemigo.scale = escala
+	var enemigo := escena_enemigo.instantiate() as Enemigo
+	if enemigo == null:
+		push_error("La escena de enemigo no usa enemigo.gd")
+		return
+	
 	enemigo.position = punto
+	enemigo.configurar(frames, escala)
 	contenedor.add_child(enemigo, true)
 
+#Punto fuera de la vista actual de la camara y libre de obstaculos
 func _punto_aparicion() -> Vector2:
+	var jugador := _obtener_jugador()
 	if jugador == null:
 		return Vector2.INF
 	
-	var vista := get_viewport().get_visible_rect().size
-	var radio := maxf(vista.x, vista.y) * 0.5 + margen_fuera_pantalla
+	var vista := _rect_vista()
+	var centro := vista.get_center()
+	var media := vista.size * 0.5 + Vector2.ONE * margen_fuera_pantalla
 	
 	for _intento in 10:
 		var angulo := randf() * TAU
-		var punto := jugador.global_position + Vector2(cos(angulo), sin(angulo)) * radio
-		punto.x = clampf(punto.x, Limites.IZQUIERDA, Limites.DERECHA)
-		punto.y = clampf(punto.y, Limites.ARRIBA, Limites.ABAJO)
-		
-		if punto.distance_to(jugador.global_position) < distancia_minima:
-			continue
-		
-		if _esta_libre(punto):
-			return punto
+		for desfase in ANGULOS_ALTERNATIVOS:
+			var punto := _punto_en_perimetro(centro, media, angulo + desfase)
+			
+			#Descartar los lados que caen fuera del mapa (jugador pegado a un borde)
+			if not Limites.contiene(punto):
+				continue
+			
+			if punto.distance_to(jugador.global_position) < distancia_minima:
+				continue
+			
+			if _esta_libre(punto):
+				return punto
 	
 	return Vector2.INF
 
+#Rectangulo del mundo que se ve ahora mismo (cuenta stretch de ventana y zoom)
+func _rect_vista() -> Rect2:
+	var vista := get_viewport()
+	var lienzo := vista.get_canvas_transform()
+	var pantalla := vista.get_visible_rect()
+	var tamano := pantalla.size / lienzo.get_scale()
+	var centro := lienzo.affine_inverse() * (pantalla.position + pantalla.size * 0.5)
+	return Rect2(centro - tamano * 0.5, tamano)
+
+#Punto sobre el borde del rectangulo visible (centro +- media)
+func _punto_en_perimetro(centro: Vector2, media: Vector2, angulo: float) -> Vector2:
+	var direccion := Vector2.from_angle(angulo)
+	var escala := 1.0 / maxf(absf(direccion.x) / media.x, absf(direccion.y) / media.y)
+	return centro + direccion * escala
+
 func _esta_libre(punto: Vector2) -> bool:
-	var forma := CircleShape2D.new()
-	forma.radius = 12.0
-	
-	var parametros := PhysicsShapeQueryParameters2D.new()
-	parametros.shape = forma
-	parametros.transform = Transform2D(0.0, punto)
-	parametros.collision_mask = 1
-	parametros.collide_with_bodies = true
-	
+	_consulta_aparicion.transform = Transform2D(0.0, punto)
 	var espacio := get_viewport().world_2d.direct_space_state
-	return espacio.intersect_shape(parametros, 1).is_empty()
+	return espacio.intersect_shape(_consulta_aparicion, 1).is_empty()
