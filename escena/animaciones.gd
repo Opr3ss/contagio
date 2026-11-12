@@ -1,19 +1,24 @@
 class_name Animaciones
 extends RefCounted
 
-#Nombres de animacion compartidos por jugador y enemigos
 const DERECHA := &"mover_der"
 const IZQUIERDA := &"mover_izq"
 const ARRIBA := &"mover_arriba"
 const ABAJO := &"mover_abajo"
 const QUIETO := &"idle"
 
+#Animaciones de golpe melee
+const ATAQUE_DERECHA := &"ataque_der"
+const ATAQUE_IZQUIERDA := &"ataque_izq"
+const ATAQUE_ARRIBA := &"ataque_arriba"
+const ATAQUE_ABAJO := &"ataque_abajo"
+
 #Traduce una direccion a su animacion.
-#prioridad_horizontal: en diagonal gana el eje X (jugador); si es false gana el eje dominante (enemigos)
 static func de_direccion(direccion: Vector2, prioridad_horizontal := false) -> StringName:
 	if direccion == Vector2.ZERO:
 		return QUIETO
 	
+	#Control sobre usar animacion lateral o vertical
 	var usa_horizontal := absf(direccion.x) > absf(direccion.y)
 	if prioridad_horizontal and not is_zero_approx(direccion.x):
 		usa_horizontal = true
@@ -23,7 +28,21 @@ static func de_direccion(direccion: Vector2, prioridad_horizontal := false) -> S
 	
 	return ABAJO if direccion.y > 0.0 else ARRIBA
 
-#Evita reiniciar la animacion (y la busqueda por nombre) en cada frame
+#Variante para el golpe melee
+static func de_direccion_ataque(direccion: Vector2, prioridad_horizontal := false) -> StringName:
+	if direccion == Vector2.ZERO:
+		return ATAQUE_ABAJO
+	
+	var usa_horizontal := absf(direccion.x) > absf(direccion.y)
+	if prioridad_horizontal and not is_zero_approx(direccion.x):
+		usa_horizontal = true
+	
+	if usa_horizontal:
+		return ATAQUE_DERECHA if direccion.x > 0.0 else ATAQUE_IZQUIERDA
+	
+	return ATAQUE_ABAJO if direccion.y > 0.0 else ATAQUE_ARRIBA
+
+#Evita reiniciar la animacion en cada frame
 static func reproducir(sprite: AnimatedSprite2D, animacion: StringName) -> void:
 	if sprite.animation != animacion:
 		sprite.play(animacion)

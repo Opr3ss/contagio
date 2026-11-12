@@ -132,4 +132,4 @@ sprite_boss = ExtResource("13_boss")
 
 [node name="TemporizadorBoss" type="Timer" parent="Nivel1/Generador" unique_id=1424613990]
 
-[node name="HUD" parent="." instance=ExtResource("15_hud")]
+[node name="HUD" parent="." unique_id=433225868 instance=ExtResource("15_hud")]

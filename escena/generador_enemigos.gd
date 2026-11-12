@@ -8,7 +8,7 @@ extends Node
 
 @export_group("Tipos")
 @export var tipos: Array[SpriteFrames] = []
-@export var pesos: Array[float] = []
+@export var pesos: Array[float] = []	#Control frecuencia relativa de aparicion de enemigos
 @export var vidas: Array[int] = []
 @export var danos: Array[int] = []
 @export var sprite_boss: SpriteFrames

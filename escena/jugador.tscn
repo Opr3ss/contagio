@@ -36,6 +36,10 @@
 [ext_resource type="Texture2D" uid="uid://c4gfbsr80awd8" path="res://graficos/jugador/Idle/animations/Running/west/frame_007.png" id="34_xq0xl"]
 [ext_resource type="Script" path="res://escena/vida.gd" id="35_vida"]
 [ext_resource type="PackedScene" path="res://escena/proyectil.tscn" id="36_proyectil"]
+[ext_resource type="Texture2D" uid="uid://chvumttnomcus" path="res://graficos/jugador/Fighting_pose/rotations/east.png" id="37_fpeast"]
+[ext_resource type="Texture2D" uid="uid://cwq246f1wbidq" path="res://graficos/jugador/Fighting_pose/rotations/west.png" id="38_fpwest"]
+[ext_resource type="Texture2D" uid="uid://ftkp5kwhhh74" path="res://graficos/jugador/Fighting_pose/rotations/north.png" id="39_fpnorth"]
+[ext_resource type="Texture2D" uid="uid://cragwfqd8fjms" path="res://graficos/jugador/Fighting_pose/rotations/south.png" id="40_fpsouth"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_madfs"]
 animations = [{
@@ -162,6 +166,38 @@ animations = [{
 "loop": 1,
 "name": &"mover_izq",
 "speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("37_fpeast")
+}],
+"loop": 0,
+"name": &"ataque_der",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("38_fpwest")
+}],
+"loop": 0,
+"name": &"ataque_izq",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("39_fpnorth")
+}],
+"loop": 0,
+"name": &"ataque_arriba",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("40_fpsouth")
+}],
+"loop": 0,
+"name": &"ataque_abajo",
+"speed": 1.0
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_madfs"]

@@ -35,6 +35,10 @@ var enemigos_en_contacto := 0
 #Ultima direccion de movimiento (para el melee y la jeringa)
 var _ultima_direccion := Vector2.DOWN
 var _puede_atacar := true
+#True mientras se reproduce la pose de golpe melee
+var _atacando := false
+#Enemigos ya golpeados en el swing actual (evita dobles golpes)
+var _enemigos_golpeados: Array = []
 
 #Parpadeo al recibir daño: se reutiliza para que varios golpes seguidos no
 #creen tweens compitiendo por el mismo canal de alpha
@@ -49,6 +53,28 @@ func _ready() -> void:
 	temporizador_disparo.timeout.connect(_disparar)
 	temporizador_disparo.start(intervalo_disparo)
 	vida.murio.connect(_on_vida_murio)
+	animated_sprite.animation_finished.connect(_on_animacion_terminada)
+	
+	#Cono de golpe de 90 grados hacia donde mira el jugador
+	var radio_golpe := alcance_melee + 8.0
+	var forma_golpe := ConvexPolygonShape2D.new()
+	var puntos := PackedVector2Array()
+	puntos.append(Vector2.ZERO)
+	puntos.append(Vector2(cos(deg_to_rad(45.0)), sin(deg_to_rad(45.0))) * radio_golpe)
+	puntos.append(Vector2(cos(deg_to_rad(-45.0)), sin(deg_to_rad(-45.0))) * radio_golpe)
+	forma_golpe.points = puntos
+	($Golpe.get_node("CollisionShape2D") as CollisionShape2D).shape = forma_golpe
+	
+	#Efecto visual de slash (procedural, sin asset externo)
+	var slash := Line2D.new()
+	slash.name = "Slash"
+	slash.width = 6.0
+	slash.default_color = Color(1.0, 0.95, 0.6, 0.9)
+	slash.visible = false
+	for i in range(8):
+		var a := deg_to_rad(-45.0 + 90.0 * float(i) / 7.0)
+		slash.add_point(Vector2(cos(a), sin(a)) * 24.0)
+	add_child(slash)
 
 func _on_detector_enemigos_body_entered(_body: Node2D) -> void:
 	enemigos_en_contacto += 1
@@ -83,7 +109,9 @@ func _physics_process(_delta: float) -> void:
 	position = Limites.limitar(position)
 	
 	#Animacion segun la entrada (no la velocidad, para que no parpadee contra las paredes)
-	Animaciones.reproducir(animated_sprite, Animaciones.de_direccion(entrada, true))
+	#Durante el golpe melee se mantiene la pose de ataque
+	if not _atacando:
+		Animaciones.reproducir(animated_sprite, Animaciones.de_direccion(entrada, true))
 	
 	if Input.is_action_just_pressed("atacar"):
 		_atacar()
@@ -113,12 +141,38 @@ func _atacar() -> void:
 		return
 	
 	_puede_atacar = false
+	_atacando = true
+	_enemigos_golpeados.clear()
 	
-	golpe.position = _ultima_direccion * alcance_melee
+	golpe.position = Vector2.ZERO
 	golpe.rotation = _ultima_direccion.angle()
 	golpe.monitoring = true
 	
-	#Golpe visual corto
+	#Asegura que todos los enemigos ya solapados reciban el golpe
+	await get_tree().physics_frame
+	for body in golpe.get_overlapping_bodies():
+		_on_golpe_body_entered(body)
+	
+	#Pose de golpe melee: dura todo el cooldown
+	animated_sprite.speed_scale = 1.0 / cooldown_melee
+	animated_sprite.play(Animaciones.de_direccion_ataque(_ultima_direccion, true))
+	
+	#Efecto visual de slash
+	if has_node("Slash"):
+		var slash := $Slash as Node2D
+		slash.visible = true
+		slash.rotation = _ultima_direccion.angle()
+		slash.scale = Vector2.ONE
+		slash.modulate.a = 1.0
+		var tween_slash := create_tween()
+		tween_slash.tween_property(slash, "scale", Vector2(1.3, 1.3), 0.15)
+		tween_slash.parallel().tween_property(slash, "modulate:a", 0.0, 0.15)
+		tween_slash.tween_callback(func():
+			slash.visible = false
+			slash.scale = Vector2.ONE
+		)
+	
+	#Golpe visual corto (squash)
 	var tween := create_tween()
 	tween.tween_property(animated_sprite, "scale", Vector2(1.12, 0.92), 0.06)
 	tween.tween_property(animated_sprite, "scale", Vector2.ONE, 0.1)
@@ -129,8 +183,12 @@ func _atacar() -> void:
 	_puede_atacar = true
 
 func _on_golpe_body_entered(body: Node2D) -> void:
-	if body is Enemigo:
-		(body as Enemigo).recibir_dano(dano_melee, global_position)
+	if not (body is Enemigo):
+		return
+	if body in _enemigos_golpeados:
+		return
+	_enemigos_golpeados.append(body)
+	(body as Enemigo).recibir_dano(dano_melee, global_position)
 
 func _disparar() -> void:
 	if not vida.esta_vivo() or escena_proyectil == null:
@@ -167,6 +225,11 @@ func _direccion_disparo() -> Vector2:
 		return (mejor_centro - global_position).normalized()
 	
 	return _ultima_direccion
+
+func _on_animacion_terminada() -> void:
+	if String(animated_sprite.animation).begins_with("ataque_"):
+		_atacando = false
+		animated_sprite.speed_scale = 1.0
 
 func _on_vida_murio() -> void:
 	set_physics_process(false)
