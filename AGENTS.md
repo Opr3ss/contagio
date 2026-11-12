@@ -24,7 +24,7 @@ Godot **4.7.2** 2D top-down prototype "Contagio". No tests/CI/lint/build pipelin
 
 ## Collision layers (non-obvious)
 - **1** = world (trees/bushes), **2** = enemies, **3** = player (`collision_layer = 4`, set on the instance in `juego.tscn`, not in `jugador.tscn`). The player is deliberately off layer 1 so it walks through enemies instead of being blocked.
-- Enemies: layer 2, mask 3 → collide with obstacles and each other, never with the player.
+- Enemies: layer 2, mask 1 → they only collide with obstacles, **not with each other** (mask used to be 3). Enemy-vs-enemy crowd control is done in code instead: every enemy joins the `enemigos` group and `_separacion()` pushes it apart from its neighbours (soft separation, tuned by `RADIO_SEPARACION`/`FUERZA_SEPARACION`/`SOLAPE_TOLERADO`), so they filter past each other instead of queueing behind the one in front.
 - Player: layer 4, mask 1 → obstacles only. Enemy contact is detected by the `DetectorEnemigos` `Area2D` (mask 2), which keeps a counter (`enemigos_en_contacto`) from `body_entered`/`body_exited` and applies `factor_ralentizacion` (0.8 → 160 px/s, kept above the enemies' 128 so escape is possible).
 - Enemies stop at `distancia_contacto` (10 px) from the player to avoid jittering on top of them. Scaled-up enemies (the boss, `escala_boss` in the generator) ignore that export and stop when the visible edge of their sprite touches the player's (`_distancia_contacto()` in `enemigo.gd`, which reads the PNG's used rect and subtracts `PENETRACION`).
 - If you add bodies or change masks, preserve this mapping or the no-blocking/slowdown behavior breaks silently.

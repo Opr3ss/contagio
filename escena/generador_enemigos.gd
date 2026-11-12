@@ -166,8 +166,8 @@ func _rect_vista() -> Rect2:
 #Punto sobre el borde del rectangulo visible
 func _punto_en_perimetro(centro: Vector2, media: Vector2, angulo: float) -> Vector2:
 	var direccion := Vector2.from_angle(angulo)
-	var escala := 1.0 / maxf(absf(direccion.x) / media.x, absf(direccion.y) / media.y)
-	return centro + direccion * escala
+	var distancia_borde := 1.0 / maxf(absf(direccion.x) / media.x, absf(direccion.y) / media.y)
+	return centro + direccion * distancia_borde
 
 func _esta_libre(punto: Vector2) -> bool:
 	_consulta_aparicion.transform = Transform2D(0.0, punto)
