@@ -14,6 +14,7 @@
 [ext_resource type="SpriteFrames" path="res://escena/enemigos/bacteria_red.tres" id="12_bacteria_red"]
 [ext_resource type="SpriteFrames" path="res://escena/enemigos/boss.tres" id="13_boss"]
 [ext_resource type="Script" uid="uid://dpqwuwlvk0ry5" path="res://escena/generador_enemigos.gd" id="14_generador"]
+[ext_resource type="PackedScene" path="res://escena/hud.tscn" id="15_hud"]
 
 [node name="Juego" type="Node2D" unique_id=538478976]
 y_sort_enabled = true
@@ -123,8 +124,12 @@ escena_enemigo = ExtResource("7_enemigo")
 contenedor_ruta = NodePath("../Entidades")
 tipos = Array[SpriteFrames]([ExtResource("8_virus_white"), ExtResource("9_virus_purple"), ExtResource("10_virus_green"), ExtResource("11_bacteria_green"), ExtResource("12_bacteria_red")])
 pesos = Array[float]([1.0, 1.0, 1.0, 1.0, 1.0])
+vidas = Array[int]([40, 40, 40, 80, 80])
+danos = Array[int]([5, 5, 5, 10, 10])
 sprite_boss = ExtResource("13_boss")
 
 [node name="TemporizadorEnemigos" type="Timer" parent="Nivel1/Generador" unique_id=692402297]
 
 [node name="TemporizadorBoss" type="Timer" parent="Nivel1/Generador" unique_id=1424613990]
+
+[node name="HUD" parent="." instance=ExtResource("15_hud")]

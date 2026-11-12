@@ -1,0 +1,64 @@
+extends CanvasLayer
+
+#Barra de vida grande abajo y pantalla de Game Over
+
+#Colores de la barra segun la vida restante
+@export var color_alto := Color(0.25, 0.85, 0.35)
+@export var color_medio := Color(1.0, 0.6, 0.1)
+@export var color_bajo := Color(0.9, 0.15, 0.2)
+@export var umbral_medio := 0.5
+@export var umbral_bajo := 0.2
+
+@onready var barra: ProgressBar = $BarraVida
+@onready var game_over: Control = $GameOver
+
+var _jugador: Node = null
+var _terminado := false
+
+func _ready() -> void:
+	_jugador = get_tree().get_first_node_in_group("jugador")
+	game_over.visible = false
+
+	if _jugador != null:
+		_jugador.vida.cambio.connect(_on_vida_cambio)
+		_jugador.vida.murio.connect(_on_jugador_murio)
+		_on_vida_cambio(_jugador.vida.actual, _jugador.vida.maximo)
+
+func _on_vida_cambio(actual: int, maximo: int) -> void:
+	barra.max_value = maximo
+	barra.value = actual
+	_actualizar_color(actual, maximo)
+
+func _actualizar_color(actual: int, maximo: int) -> void:
+	var ratio := 0.0
+	if maximo > 0:
+		ratio = float(actual) / float(maximo)
+	
+	var color := color_alto
+	if ratio <= umbral_bajo:
+		color = color_bajo
+	elif ratio <= umbral_medio:
+		color = color_medio
+	
+	var estilo := barra.get_theme_stylebox("fill")
+	if estilo is StyleBoxFlat:
+		(estilo as StyleBoxFlat).bg_color = color
+		barra.queue_redraw()
+
+func _on_jugador_murio() -> void:
+	_terminado = true
+
+	#Deja ver el fade del jugador antes de tapar la pantalla
+	await get_tree().create_timer(0.5).timeout
+
+	game_over.visible = true
+	get_tree().paused = true
+
+func _unhandled_input(evento: InputEvent) -> void:
+	if not _terminado:
+		return
+
+	if evento.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		get_tree().paused = false
+		get_tree().reload_current_scene()

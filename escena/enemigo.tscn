@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://escena/enemigo.gd" id="1_enemigo"]
+[ext_resource type="Script" path="res://escena/vida.gd" id="2_vida"]
+[ext_resource type="Script" path="res://escena/barra_vida.gd" id="3_barra"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_enemigo"]
 radius = 9.0
@@ -19,3 +21,10 @@ scale = Vector2(0.75, 0.75)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 12)
 shape = SubResource("CapsuleShape2D_enemigo")
+
+[node name="Vida" type="Node" parent="."]
+script = ExtResource("2_vida")
+invulnerabilidad = 0.0
+
+[node name="BarraVida" type="Node2D" parent="."]
+script = ExtResource("3_barra")

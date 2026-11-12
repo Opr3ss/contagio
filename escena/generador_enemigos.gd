@@ -4,12 +4,13 @@ extends Node
 
 @export var escena_enemigo: PackedScene
 
-#Ruta al nodo y-sorted donde se van a colgar los enemigos (en juego.tscn: ../Entidades)
 @export_node_path("Node2D") var contenedor_ruta: NodePath
 
 @export_group("Tipos")
 @export var tipos: Array[SpriteFrames] = []
 @export var pesos: Array[float] = []
+@export var vidas: Array[int] = []
+@export var danos: Array[int] = []
 @export var sprite_boss: SpriteFrames
 
 @export_group("Ritmo")
@@ -22,20 +23,21 @@ extends Node
 @export var intervalo_boss := 45.0
 #El boss es el mismo enemigo agrandado (antes 2x, ahora 3 veces eso)
 @export var escala_boss := Vector2(6, 6)
+@export var vida_boss := 600
+@export var dano_boss := 20
 
 @export_group("Aparicion")
 @export var margen_fuera_pantalla := 60.0
 @export var distancia_minima := 380.0
 
 const RADIO_APARICION := 12.0
-#Angulo opuesto: si el lado sorteado cae fuera del mapa se prueba el contrario
 const ANGULOS_ALTERNATIVOS = [0.0, PI]
 
 @onready var temporizador_enemigos: Timer = $TemporizadorEnemigos
 @onready var temporizador_boss: Timer = $TemporizadorBoss
 @onready var contenedor: Node2D = _buscar_contenedor()
 
-#Se busca bajo demanda: el jugador puede instanciarse despues o renacer
+#El jugador puede instanciarse despues o renacer
 var _jugador: Node2D = null
 
 #Consulta reutilizada en cada aparicion (evita crear shapes cada vez)
@@ -73,29 +75,29 @@ func _obtener_jugador() -> Node2D:
 	return _jugador
 
 func _on_temporizador_enemigos_timeout() -> void:
-	var frames := _elegir_tipo()
-	if frames != null:
-		_crear_enemigo(frames, Vector2.ONE)
+	var indice := _elegir_indice()
+	if indice >= 0:
+		_crear_enemigo(tipos[indice], Vector2.ONE, _vida_de(indice), _dano_de(indice))
 	
 	#Cada vez mas seguido
 	temporizador_enemigos.start(_intervalo_actual())
 
 func _on_temporizador_boss_timeout() -> void:
 	if sprite_boss != null:
-		_crear_enemigo(sprite_boss, escala_boss)
+		_crear_enemigo(sprite_boss, escala_boss, vida_boss, dano_boss)
 	temporizador_boss.start(intervalo_boss)
 
 func _intervalo_actual() -> float:
 	var minutos := (Time.get_ticks_msec() - tiempo_inicio) / 60000.0
 	return maxf(intervalo_inicial - reduccion_por_minuto * minutos, intervalo_minimo)
 
-#Elige un tipo al azar (el boss no)
-func _elegir_tipo() -> SpriteFrames:
+#Elige un tipo al azar (el boss no) y devuelve su indice
+func _elegir_indice() -> int:
 	if tipos.is_empty():
-		return null
+		return -1
 	
 	if pesos.size() != tipos.size():
-		return tipos.pick_random()
+		return randi() % tipos.size()
 	
 	var total := 0.0
 	for peso in pesos:
@@ -105,11 +107,17 @@ func _elegir_tipo() -> SpriteFrames:
 	for i in tipos.size():
 		valor -= pesos[i]
 		if valor <= 0.0:
-			return tipos[i]
+			return i
 	
-	return tipos[tipos.size() - 1]
+	return tipos.size() - 1
 
-func _crear_enemigo(frames: SpriteFrames, escala: Vector2) -> void:
+func _vida_de(indice: int) -> int:
+	return vidas[indice] if indice < vidas.size() else 40
+
+func _dano_de(indice: int) -> int:
+	return danos[indice] if indice < danos.size() else 5
+
+func _crear_enemigo(frames: SpriteFrames, escala: Vector2, vida_maxima: int, dano: int) -> void:
 	if escena_enemigo == null or contenedor == null:
 		push_error("Generador sin 'escena_enemigo' o 'contenedor' asignado")
 		return
@@ -124,7 +132,7 @@ func _crear_enemigo(frames: SpriteFrames, escala: Vector2) -> void:
 		return
 	
 	enemigo.position = punto
-	enemigo.configurar(frames, escala)
+	enemigo.configurar(frames, escala, vida_maxima, dano)
 	contenedor.add_child(enemigo, true)
 
 #Punto fuera de la vista actual de la camara y libre de obstaculos

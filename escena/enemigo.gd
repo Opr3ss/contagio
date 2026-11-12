@@ -15,13 +15,27 @@ const MEDIO_JUGADOR = Vector2(13.5, 23.0)
 #Cuanto se mete el borde del enemigo agrandado dentro del jugador al detenerse
 const PENETRACION = 6.0
 
+#Margen extra para atacar: evita que un pequeño empujón cancele el ataque
+const MARGEN_ATAQUE = 10.0
+
+#Cuanto retrocede al recibir un golpe y cuanto tarda en frenar
+const IMPULSO_RETROCESO = 160.0
+const FRENO_RETROCESO = 900.0
+
 @export var velocidad: float = VELOCIDAD_BASE
 
 #Distancia a la que se detiene un enemigo de tamaño normal (los agrandados paran al tocar al jugador)
 @export var distancia_contacto: float = 10.0
 
+#Daño que hace al jugador y cada cuanto (el generador lo ajusta por tipo)
+@export var dano := 5
+@export var intervalo_ataque := 1.5
+
 #Referencia al nodo de la animación
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
+
+@onready var vida: Vida = $Vida
+@onready var barra: BarraVida = $BarraVida
 
 var objetivo: Node2D = null
 
@@ -32,22 +46,76 @@ var _medios_visibles := {}
 #Cuanto le frenan los otros enemigos por solaparse (0 = libre, 1 = totalmente tapado)
 var _solape := 0.0
 
+#Tiempo acumulado pegado al jugador y retroceso pendiente
+var _tiempo_ataque := 0.0
+var _empuje := Vector2.ZERO
+
 func _ready() -> void:
 	add_to_group("enemigos")
 	_buscar_objetivo()
+	vida.cambio.connect(_on_vida_cambio)
+	vida.murio.connect(_morir)
+	barra.actualizar(vida.actual, vida.maximo)
+	#Empieza cargado: el primer golpe al entrar en contacto es inmediato
+	_tiempo_ataque = intervalo_ataque
 
-func configurar(frames: SpriteFrames, escala := Vector2.ONE) -> void:
+func configurar(frames: SpriteFrames, escala := Vector2.ONE, vida_maxima := 40, dano_ := 5) -> void:
 	var sprite := $AnimatedSprite2D as AnimatedSprite2D
 	sprite.sprite_frames = frames
 	scale = escala
 	_escala = escala
 	_medios_visibles.clear()
+	
+	#Se usan $ directos porque configurar() corre antes de add_child() y las @onready aun no existen
+	var vida_nodo := $Vida as Vida
+	vida_nodo.maximo = vida_maxima
+	vida_nodo.actual = vida_maxima
+	dano = dano_
+	
+	var barra_nodo := $BarraVida as BarraVida
+	barra_nodo.configurar(28.0 * sqrt(escala.x))
+	barra_nodo.actualizar(vida_nodo.actual, vida_nodo.maximo)
 
 func _buscar_objetivo() -> void:
 	objetivo = get_tree().get_first_node_in_group("jugador") as Node2D
 
+#Centro del hitbox en coordenadas globales. El CollisionShape2D esta desplazado
+#respecto al origen del sprite (y escalado en el boss), asi que no vale global_position
+func centro_colision() -> Vector2:
+	var forma := get_node_or_null("CollisionShape2D") as Node2D
+	return forma.global_position if forma != null else global_position
+
+func _on_vida_cambio(actual: int, maximo: int) -> void:
+	barra.actualizar(actual, maximo)
+
+#Devuelve true si el golpe entra
+func recibir_dano(cantidad := 1, desde := Vector2.ZERO) -> bool:
+	if not vida.recibir(cantidad):
+		return false
+	
+	if desde != Vector2.ZERO:
+		_empuje = (global_position - desde).normalized() * IMPULSO_RETROCESO
+	
+	_parpadear()
+	return true
+
+func _parpadear() -> void:
+	animated_sprite.modulate = Color(1.0, 0.35, 0.35)
+	var tween := create_tween()
+	tween.tween_property(animated_sprite, "modulate", Color.WHITE, 0.12)
+
+func _morir() -> void:
+	set_physics_process(false)
+	$CollisionShape2D.set_deferred("disabled", true)
+	remove_from_group("enemigos")
+	barra.visible = false
+	
+	var tween := create_tween()
+	tween.tween_property(self, "modulate:a", 0.0, 0.25)
+	tween.tween_callback(queue_free)
+
 #Movimiento persigue al jugador y choca con el resto del mundo
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not is_instance_valid(objetivo):
 		objetivo = null
 		_buscar_objetivo()
@@ -60,12 +128,22 @@ func _physics_process(_delta: float) -> void:
 	var direccion := hacia.normalized()
 	var separacion := _separacion()
 	
+	var distancia := hacia.length()
+	var distancia_contacto_actual := _distancia_contacto(direccion)
+	var en_contacto := distancia <= distancia_contacto_actual
+	#Se ataca con margen extra: los empujones de los otros enemigos dejan al
+	#enemigo justo fuera de la distancia de contacto y el ataque no salia nunca
+	var en_rango_ataque := distancia <= distancia_contacto_actual + MARGEN_ATAQUE
+	
 	var acercamiento := direccion * velocidad
 	#Dentro de la distancia de contacto ya no se acerca
-	if hacia.length() <= _distancia_contacto(direccion):
+	if en_contacto:
 		acercamiento = Vector2.ZERO
 	#El que esta tapado por otros frena: asi se reparten en vez de apilarse
-	velocity = acercamiento * (1.0 - _solape) + separacion
+	velocity = acercamiento * (1.0 - _solape) + separacion + _empuje
+	
+	#El retroceso se va frenando
+	_empuje = _empuje.move_toward(Vector2.ZERO, FRENO_RETROCESO * delta)
 	
 	#Mueve al enemigo y procesa los choques
 	move_and_slide()
@@ -73,8 +151,20 @@ func _physics_process(_delta: float) -> void:
 	#Limites mapa
 	position = Limites.limitar(position)
 	
+	#Ataque periodico mientras esta pegado al jugador
+	#Se carga siempre, tambien mientras persigue fuera de rango: asi el primer
+	#golpe sale en cuanto entra en contacto en vez de esperar 1.2 s
+	_tiempo_ataque = minf(_tiempo_ataque + delta, intervalo_ataque)
+	if en_rango_ataque and _tiempo_ataque >= intervalo_ataque:
+		_tiempo_ataque = 0.0
+		_atacar_jugador()
+	
 	# Animacion segun dirección
 	Animaciones.reproducir(animated_sprite, Animaciones.de_direccion(direccion))
+
+func _atacar_jugador() -> void:
+	if objetivo != null and objetivo.has_method("recibir_dano"):
+		objetivo.recibir_dano(dano, global_position)
 
 #Los enemigos agrandados se detienen cuando el borde de su dibujo toca el del jugador
 func _distancia_contacto(direccion: Vector2) -> float:

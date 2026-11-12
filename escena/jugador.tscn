@@ -34,6 +34,8 @@
 [ext_resource type="Texture2D" uid="uid://c8sxtl2tnsoh6" path="res://graficos/jugador/Idle/animations/Running/west/frame_005.png" id="32_24ftm"]
 [ext_resource type="Texture2D" uid="uid://dlfre8ywddxvy" path="res://graficos/jugador/Idle/animations/Running/west/frame_006.png" id="33_jpta7"]
 [ext_resource type="Texture2D" uid="uid://c4gfbsr80awd8" path="res://graficos/jugador/Idle/animations/Running/west/frame_007.png" id="34_xq0xl"]
+[ext_resource type="Script" path="res://escena/vida.gd" id="35_vida"]
+[ext_resource type="PackedScene" path="res://escena/proyectil.tscn" id="36_proyectil"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_madfs"]
 animations = [{
@@ -169,8 +171,12 @@ height = 20.0
 [sub_resource type="CircleShape2D" id="CircleShape2D_detector"]
 radius = 14.0
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_golpe"]
+size = Vector2(30, 26)
+
 [node name="Jugador" type="CharacterBody2D" unique_id=6123591]
 script = ExtResource("1_ta1kl")
+escena_proyectil = ExtResource("36_proyectil")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1893126168]
 y_sort_enabled = true
@@ -193,3 +199,18 @@ collision_mask = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DetectorEnemigos"]
 position = Vector2(0, 16)
 shape = SubResource("CircleShape2D_detector")
+
+[node name="Vida" type="Node" parent="."]
+script = ExtResource("35_vida")
+
+[node name="Golpe" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Golpe"]
+shape = SubResource("RectangleShape2D_golpe")
+
+[node name="TemporizadorDisparo" type="Timer" parent="."]
+wait_time = 1.5
