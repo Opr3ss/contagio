@@ -20,6 +20,8 @@ extends Node
 @export_group("Boss")
 @export var retraso_primer_boss := 60.0
 @export var intervalo_boss := 45.0
+#El boss es el mismo enemigo agrandado (antes 2x, ahora 3 veces eso)
+@export var escala_boss := Vector2(6, 6)
 
 @export_group("Aparicion")
 @export var margen_fuera_pantalla := 60.0
@@ -80,7 +82,7 @@ func _on_temporizador_enemigos_timeout() -> void:
 
 func _on_temporizador_boss_timeout() -> void:
 	if sprite_boss != null:
-		_crear_enemigo(sprite_boss, Vector2(2, 2))
+		_crear_enemigo(sprite_boss, escala_boss)
 	temporizador_boss.start(intervalo_boss)
 
 func _intervalo_actual() -> float:
@@ -152,7 +154,7 @@ func _punto_aparicion() -> Vector2:
 	
 	return Vector2.INF
 
-#Rectangulo del mundo que se ve ahora mismo (cuenta stretch de ventana y zoom)
+#Rectangulo del mundo que se ve ahora mismo
 func _rect_vista() -> Rect2:
 	var vista := get_viewport()
 	var lienzo := vista.get_canvas_transform()
@@ -161,7 +163,7 @@ func _rect_vista() -> Rect2:
 	var centro := lienzo.affine_inverse() * (pantalla.position + pantalla.size * 0.5)
 	return Rect2(centro - tamano * 0.5, tamano)
 
-#Punto sobre el borde del rectangulo visible (centro +- media)
+#Punto sobre el borde del rectangulo visible
 func _punto_en_perimetro(centro: Vector2, media: Vector2, angulo: float) -> Vector2:
 	var direccion := Vector2.from_angle(angulo)
 	var escala := 1.0 / maxf(absf(direccion.x) / media.x, absf(direccion.y) / media.y)

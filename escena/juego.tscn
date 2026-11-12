@@ -26,7 +26,7 @@ position = Vector2(-1.48415575e-05, 7.987022e-06)
 scale = Vector2(1.2, 1.2)
 texture = ExtResource("1_qaues")
 
-[node name="Decoracion" type="Node2D" parent="Nivel1"]
+[node name="Decoracion" type="Node2D" parent="Nivel1" unique_id=473407599]
 
 [node name="Roca1" type="Sprite2D" parent="Nivel1/Decoracion" unique_id=1819809650]
 texture_filter = 1
