@@ -40,6 +40,10 @@
 [ext_resource type="Texture2D" uid="uid://cwq246f1wbidq" path="res://graficos/jugador/Fighting_pose/rotations/west.png" id="38_fpwest"]
 [ext_resource type="Texture2D" uid="uid://ftkp5kwhhh74" path="res://graficos/jugador/Fighting_pose/rotations/north.png" id="39_fpnorth"]
 [ext_resource type="Texture2D" uid="uid://cragwfqd8fjms" path="res://graficos/jugador/Fighting_pose/rotations/south.png" id="40_fpsouth"]
+[ext_resource type="Texture2D" uid="uid://3llbeiuqio3j" path="res://graficos/jugador/dying/rotations/east.png" id="41_dying_east"]
+[ext_resource type="Texture2D" uid="uid://bxf42xchkrog5" path="res://graficos/jugador/dying/rotations/west.png" id="42_dying_west"]
+[ext_resource type="Texture2D" uid="uid://uvhywuoning5" path="res://graficos/jugador/dying/rotations/north.png" id="43_dying_north"]
+[ext_resource type="Texture2D" uid="uid://bjv3x2xf043xt" path="res://graficos/jugador/dying/rotations/south.png" id="44_dying_south"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_madfs"]
 animations = [{
@@ -197,6 +201,38 @@ animations = [{
 }],
 "loop": 0,
 "name": &"ataque_abajo",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("41_dying_east")
+}],
+"loop": 0,
+"name": &"dying_der",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("42_dying_west")
+}],
+"loop": 0,
+"name": &"dying_izq",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("43_dying_north")
+}],
+"loop": 0,
+"name": &"dying_arriba",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("44_dying_south")
+}],
+"loop": 0,
+"name": &"dying_abajo",
 "speed": 1.0
 }]
 

@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+signal secuencia_muerte_terminada
+
 const VELOCIDAD = 200.0
 
 #Al tocar un enemigo el jugador se mueve mas lento
@@ -16,6 +18,13 @@ const VELOCIDAD = 200.0
 @export var alcance_disparo := 320.0
 @export var dano_proyectil := 20
 @export var velocidad_proyectil := 420.0
+
+#Cinematica de muerte
+@export var duracion_muerte := 1.5
+#La pose de muerte se reproduce a camara lenta: dura el triple
+@export var pausa_antes_gameover := 1.8
+@export var velocidad_muerte := 0.33
+@export var color_muerte := Color(0.35, 0.35, 0.35)
 
 #Referencia al nodo de la animación
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -150,6 +159,9 @@ func _atacar() -> void:
 	
 	#Asegura que todos los enemigos ya solapados reciban el golpe
 	await get_tree().physics_frame
+	if not vida.esta_vivo():
+		golpe.monitoring = false
+		return
 	for body in golpe.get_overlapping_bodies():
 		_on_golpe_body_entered(body)
 	
@@ -237,5 +249,70 @@ func _on_vida_murio() -> void:
 	temporizador_disparo.stop()
 	$CollisionShape2D.set_deferred("disabled", true)
 	
+	if _tween_parpadeo != null and _tween_parpadeo.is_valid():
+		_tween_parpadeo.kill()
+	animated_sprite.modulate = Color.WHITE
+	animated_sprite.scale = Vector2.ONE
+	
+	_iniciar_secuencia_muerte()
+
+func _iniciar_secuencia_muerte() -> void:
+	#Detiene el mundo: spawner, enemigos y proyectiles
+	var nivel := get_node_or_null("../..") as Node2D
+	var generador := nivel.get_node_or_null("Generador") if nivel != null else null
+	if generador != null and generador.has_method("detener"):
+		generador.detener()
+	
+	for nodo in get_tree().get_nodes_in_group("enemigos"):
+		if nodo is Enemigo:
+			(nodo as Enemigo).detener_para_muerte()
+	
+	for proyectil in get_tree().get_nodes_in_group("proyectiles"):
+		if is_instance_valid(proyectil):
+			proyectil.queue_free()
+	
+	#Recolecta todo lo visible excepto el jugador (sin contenedores, para que
+	#cada objeto se encoja en su sitio)
+	var objetivos: Array[Node] = []
+	if nivel != null:
+		var mapa := nivel.get_node_or_null("Mapa")
+		if mapa != null and is_instance_valid(mapa):
+			objetivos.append(mapa)
+		
+		var decoracion := nivel.get_node_or_null("Decoracion")
+		if decoracion != null:
+			for hijo in decoracion.get_children():
+				if is_instance_valid(hijo):
+					objetivos.append(hijo)
+		
+		var entidades := nivel.get_node_or_null("Entidades")
+		if entidades != null:
+			for hijo in entidades.get_children():
+				if not is_instance_valid(hijo) or hijo == self:
+					continue
+				objetivos.append(hijo)
+				#La barra de vida es top_level: no se escala con el enemigo
+				for sub in hijo.get_children():
+					if sub is BarraVida and is_instance_valid(sub):
+						objetivos.append(sub)
+	
+	#Tween paralelo: gris + encoger hasta desaparecer
 	var tween := create_tween()
-	tween.tween_property(animated_sprite, "modulate", Color(1.0, 0.2, 0.2, 0.0), 0.5)
+	tween.set_parallel(true)
+	for obj in objetivos:
+		if not is_instance_valid(obj):
+			continue
+		if obj is CanvasItem:
+			tween.tween_property(obj, "modulate", Color(color_muerte.r, color_muerte.g, color_muerte.b, 0.0), duracion_muerte)
+		if obj is Node2D:
+			tween.tween_property(obj, "scale", Vector2.ZERO, duracion_muerte).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	
+	await tween.finished
+	
+	#Pose de muerte cuando ya esta solo (a camara lenta)
+	animated_sprite.speed_scale = velocidad_muerte
+	animated_sprite.play(Animaciones.animacion_muerte(_ultima_direccion, true))
+	
+	await get_tree().create_timer(pausa_antes_gameover).timeout
+	animated_sprite.speed_scale = 1.0
+	secuencia_muerte_terminada.emit()

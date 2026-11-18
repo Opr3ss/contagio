@@ -48,9 +48,13 @@ func _actualizar_color(actual: int, maximo: int) -> void:
 func _on_jugador_murio() -> void:
 	_terminado = true
 
-	#Deja ver el fade del jugador antes de tapar la pantalla
-	await get_tree().create_timer(0.5).timeout
+	#Espera a que termine la cinemática de muerte del jugador
+	if _jugador != null and _jugador.has_signal("secuencia_muerte_terminada"):
+		await _jugador.secuencia_muerte_terminada
 
+	await get_tree().create_timer(0.2).timeout
+
+	barra.visible = false
 	game_over.visible = true
 	get_tree().paused = true
 
@@ -62,3 +66,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		get_tree().paused = false
 		get_tree().reload_current_scene()
+	
+	if evento.is_action_pressed("salir"):
+		get_viewport().set_input_as_handled()
+		get_tree().paused = false
+		get_tree().quit()

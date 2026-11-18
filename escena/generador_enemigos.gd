@@ -55,6 +55,15 @@ func _ready() -> void:
 	temporizador_enemigos.start(intervalo_inicial)
 	temporizador_boss.start(retraso_primer_boss)
 
+func detener() -> void:
+	var t1 := get_node_or_null("TemporizadorEnemigos") as Timer
+	var t2 := get_node_or_null("TemporizadorBoss") as Timer
+	if t1 != null:
+		t1.stop()
+	if t2 != null:
+		t2.stop()
+	set_process(false)
+
 func _buscar_contenedor() -> Node2D:
 	if contenedor_ruta.is_empty():
 		return null

@@ -104,6 +104,13 @@ func _parpadear() -> void:
 	var tween := create_tween()
 	tween.tween_property(animated_sprite, "modulate", Color.WHITE, 0.12)
 
+func detener_para_muerte() -> void:
+	set_physics_process(false)
+	$CollisionShape2D.set_deferred("disabled", true)
+	remove_from_group("enemigos")
+	if is_instance_valid(barra):
+		barra.visible = false
+
 func _morir() -> void:
 	set_physics_process(false)
 	$CollisionShape2D.set_deferred("disabled", true)

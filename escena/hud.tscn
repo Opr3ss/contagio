@@ -81,5 +81,10 @@ horizontal_alignment = 1
 
 [node name="Ayuda" type="Label" parent="GameOver/Centro/Textos"]
 theme_override_font_sizes/font_size = 22
-text = "Pulsa ESPACIO para reiniciar"
+text = "ESPACIO - Reiniciar"
+horizontal_alignment = 1
+
+[node name="AyudaSalir" type="Label" parent="GameOver/Centro/Textos"]
+theme_override_font_sizes/font_size = 22
+text = "ESC - Salir del juego"
 horizontal_alignment = 1

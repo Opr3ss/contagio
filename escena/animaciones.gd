@@ -13,6 +13,12 @@ const ATAQUE_IZQUIERDA := &"ataque_izq"
 const ATAQUE_ARRIBA := &"ataque_arriba"
 const ATAQUE_ABAJO := &"ataque_abajo"
 
+#Animaciones de muerte
+const MUERTE_DERECHA := &"dying_der"
+const MUERTE_IZQUIERDA := &"dying_izq"
+const MUERTE_ARRIBA := &"dying_arriba"
+const MUERTE_ABAJO := &"dying_abajo"
+
 #Traduce una direccion a su animacion.
 static func de_direccion(direccion: Vector2, prioridad_horizontal := false) -> StringName:
 	if direccion == Vector2.ZERO:
@@ -41,6 +47,20 @@ static func de_direccion_ataque(direccion: Vector2, prioridad_horizontal := fals
 		return ATAQUE_DERECHA if direccion.x > 0.0 else ATAQUE_IZQUIERDA
 	
 	return ATAQUE_ABAJO if direccion.y > 0.0 else ATAQUE_ARRIBA
+
+#Variante para la muerte: reutiliza la direccion del jugador
+static func animacion_muerte(direccion: Vector2, prioridad_horizontal := false) -> StringName:
+	if direccion == Vector2.ZERO:
+		return MUERTE_ABAJO
+	
+	var usa_horizontal := absf(direccion.x) > absf(direccion.y)
+	if prioridad_horizontal and not is_zero_approx(direccion.x):
+		usa_horizontal = true
+	
+	if usa_horizontal:
+		return MUERTE_DERECHA if direccion.x > 0.0 else MUERTE_IZQUIERDA
+	
+	return MUERTE_ABAJO if direccion.y > 0.0 else MUERTE_ARRIBA
 
 #Evita reiniciar la animacion en cada frame
 static func reproducir(sprite: AnimatedSprite2D, animacion: StringName) -> void:
