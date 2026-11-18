@@ -11,9 +11,17 @@ extends CanvasLayer
 
 @onready var barra: ProgressBar = $BarraVida
 @onready var game_over: Control = $GameOver
+@onready var temporizador: Label = $Temporizador
+
+#Tiempo (en segundos) al que se dispara el evento futuro
+@export var duracion_evento := 300.0
+
+signal tiempo_cumplido
 
 var _jugador: Node = null
 var _terminado := false
+var _tiempo: float = 0.0
+var _evento_disparado := false
 
 func _ready() -> void:
 	_jugador = get_tree().get_first_node_in_group("jugador")
@@ -61,6 +69,23 @@ func _on_jugador_murio() -> void:
 
 func esta_terminado() -> bool:
 	return _terminado
+
+func _process(delta: float) -> void:
+	if _terminado:
+		return
+	if get_tree().paused:
+		return
+	_tiempo += delta
+	_actualizar_temporizador()
+	if not _evento_disparado and _tiempo >= duracion_evento:
+		_evento_disparado = true
+		tiempo_cumplido.emit()
+
+func _actualizar_temporizador() -> void:
+	var total := int(_tiempo)
+	var minutos := total / 60
+	var segundos := total % 60
+	temporizador.text = "%02d:%02d" % [minutos, segundos]
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if get_viewport().is_input_handled():

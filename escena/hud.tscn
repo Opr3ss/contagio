@@ -25,6 +25,23 @@ corner_radius_bottom_left = 3
 process_mode = 3
 script = ExtResource("1_hud")
 
+[node name="Temporizador" type="Label" parent="."]
+anchor_left = 0.5
+anchor_top = 0.0
+anchor_right = 0.5
+anchor_bottom = 0.0
+offset_left = -80.0
+offset_top = 16.0
+offset_right = 80.0
+offset_bottom = 52.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "00:00"
+horizontal_alignment = 1
+
 [node name="BarraVida" type="ProgressBar" parent="."]
 anchor_left = 0.5
 anchor_top = 1.0
