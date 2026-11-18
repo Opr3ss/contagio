@@ -1,0 +1,48 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://escena/titulo.gd" id="1_titulo"]
+
+[node name="Titulo" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+script = ExtResource("1_titulo")
+
+[node name="Fondo" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.08, 0.04, 0.75)
+mouse_filter = 2
+
+[node name="Centro" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="Centro"]
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Etiqueta" type="Label" parent="Centro/VBox"]
+theme_override_colors/font_color = Color(0.35, 1, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.2, 0.1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 10
+theme_override_constants/shadow_offset_x = 4
+theme_override_constants/shadow_offset_y = 4
+theme_override_constants/shadow_outline_size = 2
+theme_override_font_sizes/font_size = 128
+text = "CONTAGIO"
+horizontal_alignment = 1
+
+[node name="Pista" type="Label" parent="Centro/VBox"]
+modulate = Color(1, 1, 1, 0)
+theme_override_colors/font_color = Color(0.9, 1, 0.9, 1)
+theme_override_font_sizes/font_size = 22
+text = "Muévete para comenzar"
+horizontal_alignment = 1

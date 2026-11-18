@@ -16,6 +16,7 @@
 [ext_resource type="Script" uid="uid://dpqwuwlvk0ry5" path="res://escena/generador_enemigos.gd" id="14_generador"]
 [ext_resource type="PackedScene" path="res://escena/hud.tscn" id="15_hud"]
 [ext_resource type="PackedScene" path="res://escena/menu_pausa.tscn" id="16_menu_pausa"]
+[ext_resource type="PackedScene" path="res://escena/titulo.tscn" id="17_titulo"]
 
 [node name="Juego" type="Node2D" unique_id=538478976]
 y_sort_enabled = true
@@ -136,3 +137,5 @@ sprite_boss = ExtResource("13_boss")
 [node name="HUD" parent="." unique_id=433225868 instance=ExtResource("15_hud")]
 
 [node name="MenuPausa" parent="." instance=ExtResource("16_menu_pausa")]
+
+[node name="Titulo" parent="." instance=ExtResource("17_titulo")]
