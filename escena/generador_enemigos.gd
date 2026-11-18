@@ -55,6 +55,11 @@ func _ready() -> void:
 	temporizador_enemigos.start(intervalo_inicial)
 	temporizador_boss.start(retraso_primer_boss)
 
+	#Si hay partida guardada, restaurarla
+	if Guardado.existe():
+		var jugador := get_tree().get_first_node_in_group("jugador")
+		Guardado.cargar(jugador, self, contenedor)
+
 func detener() -> void:
 	var t1 := get_node_or_null("TemporizadorEnemigos") as Timer
 	var t2 := get_node_or_null("TemporizadorBoss") as Timer

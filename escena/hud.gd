@@ -46,6 +46,7 @@ func _actualizar_color(actual: int, maximo: int) -> void:
 		barra.queue_redraw()
 
 func _on_jugador_murio() -> void:
+	Guardado.borrar()
 	_terminado = true
 
 	#Espera a que termine la cinemática de muerte del jugador
@@ -58,7 +59,12 @@ func _on_jugador_murio() -> void:
 	game_over.visible = true
 	get_tree().paused = true
 
+func esta_terminado() -> bool:
+	return _terminado
+
 func _unhandled_input(evento: InputEvent) -> void:
+	if get_viewport().is_input_handled():
+		return
 	if not _terminado:
 		return
 

@@ -244,6 +244,7 @@ func _on_animacion_terminada() -> void:
 		animated_sprite.speed_scale = 1.0
 
 func _on_vida_murio() -> void:
+	Guardado.borrar()
 	set_physics_process(false)
 	detector_enemigos.set_deferred("monitoring", false)
 	temporizador_disparo.stop()
