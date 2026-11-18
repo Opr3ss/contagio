@@ -8,6 +8,7 @@ const ACCIONES_MOVIMIENTO := ["izquierda", "derecha", "arriba", "abajo"]
 
 @onready var fondo: ColorRect = $Fondo
 @onready var etiqueta: Label = $Centro/VBox/Etiqueta
+@onready var objetivo: Label = $Centro/VBox/Objetivo
 @onready var pista: Label = $Centro/VBox/Pista
 
 var _tween: Tween = null
@@ -28,8 +29,9 @@ func _ready() -> void:
 
 	etiqueta.scale = Vector2(0.08, 0.08)
 	etiqueta.modulate.a = 0.0
+	objetivo.modulate.a = 0.0
 	pista.modulate.a = 0.0
-
+	
 	_animar()
 
 func _animar() -> void:
@@ -37,8 +39,9 @@ func _animar() -> void:
 	_tween.set_parallel(true)
 	_tween.tween_property(etiqueta, "scale", Vector2.ONE, 3.0) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	#Ambos textos aparecen al mismo tiempo con el mismo efecto de fundido
+	#Los textos aparecen al mismo tiempo con el mismo efecto de fundido
 	_tween.tween_property(etiqueta, "modulate:a", 1.0, 0.5)
+	_tween.tween_property(objetivo, "modulate:a", 1.0, 0.5)
 	_tween.tween_property(pista, "modulate:a", 1.0, 0.5)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -65,6 +68,7 @@ func _cerrar() -> void:
 	var t := create_tween()
 	t.set_parallel(true)
 	t.tween_property(etiqueta, "modulate:a", 0.0, 0.35)
+	t.tween_property(objetivo, "modulate:a", 0.0, 0.35)
 	t.tween_property(pista, "modulate:a", 0.0, 0.35)
 	t.tween_property(fondo, "modulate:a", 0.0, 0.35)
 	t.finished.connect(_finalizar)

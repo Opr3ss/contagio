@@ -1,3 +1,4 @@
+class_name Jugador
 extends CharacterBody2D
 
 signal secuencia_muerte_terminada
@@ -47,7 +48,7 @@ var _puede_atacar := true
 #True mientras se reproduce la pose de golpe melee
 var _atacando := false
 #Enemigos ya golpeados en el swing actual (evita dobles golpes)
-var _enemigos_golpeados: Array = []
+var _enemigos_golpeados: Array[Enemigo] = []
 
 #Parpadeo al recibir daño: se reutiliza para que varios golpes seguidos no
 #creen tweens compitiendo por el mismo canal de alpha

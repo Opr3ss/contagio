@@ -6,10 +6,8 @@ extends RefCounted
 const NOMBRE_ARCHIVO := "partida.save"
 
 static func _carpeta() -> String:
-	#En el editor se guarda junto al proyecto; exportado, junto al ejecutable
-	if OS.has_feature("editor"):
-		return ProjectSettings.globalize_path("res://savegames")
-	return OS.get_executable_path().get_base_dir().path_join("savegames")
+	#Se usa user:// para no mezclar datos de usuario con el proyecto ni con el ejecutable
+	return "user://savegames"
 
 static func _ruta() -> String:
 	return _carpeta().path_join(NOMBRE_ARCHIVO)
@@ -51,7 +49,7 @@ static func guardar(jugador: Node, generador: Node, contenedor: Node) -> bool:
 		}
 
 	#Enemigos
-	var lista: Array = []
+	var lista: Array[Dictionary] = []
 	if contenedor != null:
 		for hijo in contenedor.get_children():
 			if not (hijo is Enemigo):

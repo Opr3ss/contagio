@@ -1,26 +1,26 @@
 class_name Enemigo
 extends CharacterBody2D
 
-const VELOCIDAD_BASE = 128.0
+const VELOCIDAD_BASE: float = 128.0
 
 #Separacion entre enemigos: ya no chocan entre si, este empuje evita que se apilen
-const RADIO_SEPARACION = 16.0
-const FUERZA_SEPARACION = 90.0
+const RADIO_SEPARACION: float = 16.0
+const FUERZA_SEPARACION: float = 90.0
 #Solape que se tolera antes de empujar (evita temblar cuando ya estan parados)
-const SOLAPE_TOLERADO = 4.0
+const SOLAPE_TOLERADO: float = 4.0
 
 #Mitad del cuerpo visible del jugador (su sprite es de 48x48 y el dibujo ocupa unos 27x46)
-const MEDIO_JUGADOR = Vector2(13.5, 23.0)
+const MEDIO_JUGADOR: Vector2 = Vector2(13.5, 23.0)
 
 #Cuanto se mete el borde del enemigo agrandado dentro del jugador al detenerse
-const PENETRACION = 6.0
+const PENETRACION: float = 6.0
 
 #Margen extra para atacar: evita que un pequeño empujón cancele el ataque
-const MARGEN_ATAQUE = 10.0
+const MARGEN_ATAQUE: float = 10.0
 
 #Cuanto retrocede al recibir un golpe y cuanto tarda en frenar
-const IMPULSO_RETROCESO = 160.0
-const FRENO_RETROCESO = 900.0
+const IMPULSO_RETROCESO: float = 160.0
+const FRENO_RETROCESO: float = 900.0
 
 @export var velocidad: float = VELOCIDAD_BASE
 
@@ -205,11 +205,23 @@ func _medio_visible(anim: StringName) -> Vector2:
 	_medios_visibles[anim] = mitad
 	return mitad
 
+#Cache compartido: la lista de enemigos cambia poco y get_nodes_in_group aloca cada vez
+static var _cache_frame_enemigos := -1
+static var _cache_lista_enemigos: Array = []
+
+#Devuelve la lista de enemigos cacheada por frame de fisica
+static func lista_enemigos_cached(arbol: SceneTree) -> Array:
+	var frame := Engine.get_physics_frames()
+	if frame != _cache_frame_enemigos:
+		_cache_frame_enemigos = frame
+		_cache_lista_enemigos = arbol.get_nodes_in_group("enemigos")
+	return _cache_lista_enemigos
+
 #Empuje para apartarse de los otros enemigos (ya no colisionan entre ellos)
 func _separacion() -> Vector2:
 	var empuje := Vector2.ZERO
 	_solape = 0.0
-	for nodo in get_tree().get_nodes_in_group("enemigos"):
+	for nodo in lista_enemigos_cached(get_tree()):
 		var otro := nodo as Node2D
 		if otro == null or otro == self:
 			continue
@@ -217,9 +229,11 @@ func _separacion() -> Vector2:
 		#Cuerpo de cada uno segun su escala: el boss ocupa mucho mas que un virus
 		var contacto := RADIO_SEPARACION * (scale.x + otro.scale.x)
 		var diferencia := global_position - otro.global_position
-		var distancia := diferencia.length()
-		if distancia >= contacto:
+		#Comparacion al cuadrado para evitar sqrt en el caso comun (lejos)
+		var dist_sq := diferencia.length_squared()
+		if dist_sq >= contacto * contacto:
 			continue
+		var distancia := sqrt(dist_sq)
 		
 		var solape := contacto - distancia - SOLAPE_TOLERADO
 		if solape <= 0.0:

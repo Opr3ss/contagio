@@ -2,16 +2,16 @@ class_name Limites
 extends RefCounted
 
 #Area jugable: hasta donde pueden llegar jugador y enemigos
-const IZQUIERDA = -950
-const DERECHA = 950
-const ARRIBA = -430
-const ABAJO = 430
+const IZQUIERDA: int = -950
+const DERECHA: int = 950
+const ARRIBA: int = -430
+const ABAJO: int = 430
 
 #Limites de la camara: coinciden con los bordes del mapa
-const CAMARA_IZQUIERDA = -1000
-const CAMARA_DERECHA = 1000
-const CAMARA_ARRIBA = -560
-const CAMARA_ABAJO = 560
+const CAMARA_IZQUIERDA: int = -1000
+const CAMARA_DERECHA: int = 1000
+const CAMARA_ARRIBA: int = -560
+const CAMARA_ABAJO: int = 560
 
 #Recorta una posicion al area jugable
 static func limitar(posicion: Vector2) -> Vector2:

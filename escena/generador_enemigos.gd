@@ -31,7 +31,7 @@ extends Node
 @export var distancia_minima := 380.0
 
 const RADIO_APARICION := 12.0
-const ANGULOS_ALTERNATIVOS = [0.0, PI]
+const ANGULOS_ALTERNATIVOS: Array[float] = [0.0, PI]
 
 @onready var temporizador_enemigos: Timer = $TemporizadorEnemigos
 @onready var temporizador_boss: Timer = $TemporizadorBoss
@@ -94,14 +94,14 @@ func _on_temporizador_enemigos_timeout() -> void:
 		_crear_enemigo(tipos[indice], Vector2.ONE, _vida_de(indice), _dano_de(indice))
 	
 	#Cada vez mas seguido
-	temporizador_enemigos.start(_intervalo_actual())
+	temporizador_enemigos.start(intervalo_actual())
 
 func _on_temporizador_boss_timeout() -> void:
 	if sprite_boss != null:
 		_crear_enemigo(sprite_boss, escala_boss, vida_boss, dano_boss)
 	temporizador_boss.start(intervalo_boss)
 
-func _intervalo_actual() -> float:
+func intervalo_actual() -> float:
 	var minutos := (Time.get_ticks_msec() - tiempo_inicio) / 60000.0
 	return maxf(intervalo_inicial - reduccion_por_minuto * minutos, intervalo_minimo)
 
