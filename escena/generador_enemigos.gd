@@ -19,9 +19,7 @@ extends Node
 @export var reduccion_por_minuto := 0.35
 
 @export_group("Boss")
-@export var retraso_primer_boss := 60.0
-@export var intervalo_boss := 45.0
-#El boss es el mismo enemigo agrandado (antes 2x, ahora 3 veces eso)
+@export var retrasos_boss: Array[float] = [60.0, 120.0]
 @export var escala_boss := Vector2(6, 6)
 @export var vida_boss := 600
 @export var dano_boss := 20
@@ -37,13 +35,14 @@ const ANGULOS_ALTERNATIVOS: Array[float] = [0.0, PI]
 @onready var temporizador_boss: Timer = $TemporizadorBoss
 @onready var contenedor: Node2D = _buscar_contenedor()
 
-#El jugador puede instanciarse despues o renacer
 var _jugador: Node2D = null
 
-#Consulta reutilizada en cada aparicion (evita crear shapes cada vez)
 var _consulta_aparicion: PhysicsShapeQueryParameters2D
 
 var tiempo_inicio := 0
+
+#Bosses ya generados; se guarda en la partida para no repetirlos al cargar
+var indice_boss := 0
 
 func _ready() -> void:
 	tiempo_inicio = Time.get_ticks_msec()
@@ -53,7 +52,7 @@ func _ready() -> void:
 	temporizador_enemigos.timeout.connect(_on_temporizador_enemigos_timeout)
 	temporizador_boss.timeout.connect(_on_temporizador_boss_timeout)
 	temporizador_enemigos.start(intervalo_inicial)
-	temporizador_boss.start(retraso_primer_boss)
+	_programar_boss()
 
 	#Si hay partida guardada, restaurarla
 	if Guardado.existe():
@@ -99,7 +98,21 @@ func _on_temporizador_enemigos_timeout() -> void:
 func _on_temporizador_boss_timeout() -> void:
 	if sprite_boss != null:
 		_crear_enemigo(sprite_boss, escala_boss, vida_boss, dano_boss)
-	temporizador_boss.start(intervalo_boss)
+	indice_boss += 1
+	_programar_boss()
+
+#Programa el siguiente boss pendiente; si ya no quedan, deja el timer parado
+func _programar_boss() -> void:
+	if indice_boss >= retrasos_boss.size():
+		temporizador_boss.stop()
+		return
+	temporizador_boss.start(retrasos_boss[indice_boss])
+
+#Espera hasta el proximo boss; 0 si ya no queda ninguno (lo usa Guardado)
+func espera_siguiente_boss() -> float:
+	if indice_boss >= retrasos_boss.size():
+		return 0.0
+	return retrasos_boss[indice_boss]
 
 func intervalo_actual() -> float:
 	var minutos := (Time.get_ticks_msec() - tiempo_inicio) / 60000.0

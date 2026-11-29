@@ -13,6 +13,7 @@ extends CanvasLayer
 @onready var game_over: Control = $GameOver
 @onready var nivel_completado: Control = $NivelCompletado
 @onready var temporizador: Label = $Temporizador
+@onready var indicador_boost: Label = $IndicadorBoost
 
 #Duracion del nivel en segundos. El temporizador empieza aqui y cuenta hacia atras
 @export var duracion_nivel := 300.0
@@ -28,6 +29,7 @@ func _ready() -> void:
 	_jugador = get_tree().get_first_node_in_group("jugador")
 	game_over.visible = false
 	nivel_completado.visible = false
+	indicador_boost.visible = false
 	_tiempo = duracion_nivel
 	_actualizar_temporizador()
 
@@ -60,6 +62,7 @@ func _actualizar_color(actual: int, maximo: int) -> void:
 func _on_jugador_murio() -> void:
 	Guardado.borrar()
 	_terminado = true
+	indicador_boost.visible = false
 
 	#Espera a que termine la cinemática de muerte del jugador
 	if _jugador != null and _jugador.has_signal("secuencia_muerte_terminada"):
@@ -81,6 +84,7 @@ func _process(delta: float) -> void:
 		return
 	_tiempo = maxf(_tiempo - delta, 0.0)
 	_actualizar_temporizador()
+	_actualizar_indicador_boost()
 	if not _evento_disparado and _tiempo <= 0.0:
 		_evento_disparado = true
 		tiempo_cumplido.emit()
@@ -91,6 +95,7 @@ func _on_tiempo_cumplido() -> void:
 	_terminado = true
 	temporizador.visible = false
 	barra.visible = false
+	indicador_boost.visible = false
 	nivel_completado.visible = true
 	get_tree().paused = true
 
@@ -99,6 +104,23 @@ func _actualizar_temporizador() -> void:
 	var minutos := total / 60
 	var segundos := total % 60
 	temporizador.text = "%02d:%02d" % [minutos, segundos]
+
+#Indicador pequeno encima de la barra de vida con el boost activo
+func _actualizar_indicador_boost() -> void:
+	if _jugador == null or not is_instance_valid(_jugador) or not _jugador.has_method("info_boost"):
+		indicador_boost.visible = false
+		return
+	
+	var info: Dictionary = _jugador.call("info_boost")
+	if info.is_empty():
+		indicador_boost.visible = false
+		return
+	
+	var tipo: int = int(info["tipo"])
+	var restante: float = float(info["restante"])
+	indicador_boost.text = "%s · %ds" % [Boost.NOMBRES.get(tipo, "BONUS"), int(ceil(restante))]
+	indicador_boost.add_theme_color_override("font_color", Boost.COLORES.get(tipo, Color.WHITE))
+	indicador_boost.visible = true
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if get_viewport().is_input_handled():

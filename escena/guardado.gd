@@ -38,6 +38,7 @@ static func guardar(jugador: Node, generador: Node, contenedor: Node) -> bool:
 			datos["timer_enemigos_left"] = generador.get_node("TemporizadorEnemigos").time_left
 		if generador.has_node("TemporizadorBoss"):
 			datos["timer_boss_left"] = generador.get_node("TemporizadorBoss").time_left
+		datos["boss_indice"] = generador.indice_boss
 
 	#Jugador
 	if jugador != null:
@@ -111,10 +112,13 @@ static func cargar(jugador: Node, generador: Node, contenedor: Node) -> bool:
 		if generador.has_node("TemporizadorBoss"):
 			var t2: Timer = generador.get_node("TemporizadorBoss")
 			t2.stop()
+			if datos.has("boss_indice"):
+				generador.indice_boss = int(datos["boss_indice"])
 			var left2: float = float(datos.get("timer_boss_left", 0.0))
 			if left2 <= 0.0:
-				left2 = generador.intervalo_boss if "intervalo_boss" in generador else 45.0
-			t2.start(left2)
+				left2 = generador.espera_siguiente_boss()
+			if left2 > 0.0:
+				t2.start(left2)
 
 	#Jugador
 	if jugador != null and datos.has("jugador"):

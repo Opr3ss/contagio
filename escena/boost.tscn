@@ -1,0 +1,41 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://escena/boost.gd" id="1_boost"]
+[ext_resource type="Texture2D" path="res://graficos/objetos/boost.png" id="2_boost"]
+
+[sub_resource type="Gradient" id="Gradient_brillo"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 0.7, 1, 1, 1, 0.25, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_brillo"]
+gradient = SubResource("Gradient_brillo")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_brillo"]
+blend_mode = 1
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_boost"]
+radius = 18.0
+
+[node name="Boost" type="Area2D" groups=["boosts"]]
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("1_boost")
+
+[node name="Brillo" type="Sprite2D" parent="."]
+texture_filter = 2
+material = SubResource("CanvasItemMaterial_brillo")
+scale = Vector2(1.25, 1.25)
+texture = SubResource("GradientTexture2D_brillo")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(1.3, 1.3)
+texture = ExtResource("2_boost")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_boost")

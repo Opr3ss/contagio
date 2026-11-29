@@ -17,6 +17,8 @@
 [ext_resource type="PackedScene" path="res://escena/hud.tscn" id="15_hud"]
 [ext_resource type="PackedScene" path="res://escena/menu_pausa.tscn" id="16_menu_pausa"]
 [ext_resource type="PackedScene" path="res://escena/titulo.tscn" id="17_titulo"]
+[ext_resource type="PackedScene" path="res://escena/boost.tscn" id="18_boost"]
+[ext_resource type="Script" uid="uid://cwb8d4ks2c8uk" path="res://escena/generador_boost.gd" id="19_gboost"]
 
 [node name="Juego" type="Node2D" unique_id=538478976]
 y_sort_enabled = true
@@ -133,6 +135,14 @@ sprite_boss = ExtResource("13_boss")
 [node name="TemporizadorEnemigos" type="Timer" parent="Nivel1/Generador" unique_id=692402297]
 
 [node name="TemporizadorBoss" type="Timer" parent="Nivel1/Generador" unique_id=1424613990]
+
+[node name="GeneradorBoost" type="Node" parent="Nivel1" unique_id=1997544974]
+script = ExtResource("19_gboost")
+escena_boost = ExtResource("18_boost")
+contenedor_ruta = NodePath("../Entidades")
+
+[node name="TemporizadorBoost" type="Timer" parent="Nivel1/GeneradorBoost" unique_id=695159161]
+wait_time = 30.0
 
 [node name="HUD" parent="." unique_id=433225868 instance=ExtResource("15_hud")]
 

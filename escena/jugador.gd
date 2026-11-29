@@ -27,6 +27,13 @@ const VELOCIDAD = 200.0
 @export var velocidad_muerte := 0.33
 @export var color_muerte := Color(0.35, 0.35, 0.35)
 
+#Multiplicadores de los boosts temporales
+@export_group("Boosts")
+@export var multiplicador_dano_boost := 2.0
+#El intervalo de disparo se multiplica por este factor (menos = dispara mas rapido)
+@export var factor_cadencia_boost := 0.5
+@export var multiplicador_velocidad_boost := 1.35
+
 #Referencia al nodo de la animación
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 
@@ -49,6 +56,10 @@ var _puede_atacar := true
 var _atacando := false
 #Enemigos ya golpeados en el swing actual (evita dobles golpes)
 var _enemigos_golpeados: Array[Enemigo] = []
+
+#Boost activo (-1 = ninguno) y tiempo que le queda
+var _boost_tipo := -1
+var _boost_restante := 0.0
 
 #Parpadeo al recibir daño: se reutiliza para que varios golpes seguidos no
 #creen tweens compitiendo por el mismo canal de alpha
@@ -93,14 +104,16 @@ func _on_detector_enemigos_body_exited(_body: Node2D) -> void:
 	enemigos_en_contacto = maxi(enemigos_en_contacto - 1, 0)
 
 #Movimiento
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	_actualizar_boost(delta)
+	
 	var entrada := Vector2(
 		Input.get_axis("izquierda", "derecha"),
 		Input.get_axis("arriba", "abajo")
 	)
 	
 	#Al tocar un enemigo se ralentiza
-	var velocidad_actual := VELOCIDAD
+	var velocidad_actual := VELOCIDAD * _factor_velocidad()
 	if enemigos_en_contacto > 0:
 		velocidad_actual *= factor_ralentizacion
 	
@@ -125,6 +138,50 @@ func _physics_process(_delta: float) -> void:
 	
 	if Input.is_action_just_pressed("atacar"):
 		_atacar()
+
+#--- Boosts temporales ---
+
+#Un solo boost a la vez: el nuevo sustituye al anterior; el mismo refresca el tiempo
+func aplicar_boost(tipo: int, duracion: float) -> void:
+	if _boost_tipo != tipo:
+		_quitar_boost()
+	_boost_tipo = tipo
+	_boost_restante = duracion
+	if tipo == Boost.Tipo.CADENCIA:
+		_refrescar_intervalo_disparo()
+
+func _quitar_boost() -> void:
+	if _boost_tipo < 0:
+		return
+	var era_cadencia := _boost_tipo == Boost.Tipo.CADENCIA
+	_boost_tipo = -1
+	_boost_restante = 0.0
+	if era_cadencia:
+		_refrescar_intervalo_disparo()
+
+func _actualizar_boost(delta: float) -> void:
+	if _boost_tipo < 0:
+		return
+	_boost_restante -= delta
+	if _boost_restante <= 0.0:
+		_quitar_boost()
+
+func _refrescar_intervalo_disparo() -> void:
+	var factor := factor_cadencia_boost if _boost_tipo == Boost.Tipo.CADENCIA else 1.0
+	temporizador_disparo.wait_time = intervalo_disparo * factor
+	temporizador_disparo.start()
+
+func _factor_velocidad() -> float:
+	return multiplicador_velocidad_boost if _boost_tipo == Boost.Tipo.VELOCIDAD else 1.0
+
+func _factor_dano() -> float:
+	return multiplicador_dano_boost if _boost_tipo == Boost.Tipo.DANO else 1.0
+
+#Lo consulta el HUD; devuelve {} si no hay boost activo
+func info_boost() -> Dictionary:
+	if _boost_tipo < 0:
+		return {}
+	return {"tipo": _boost_tipo, "restante": _boost_restante}
 
 #Devuelve true si el golpe entra (los i-frames viven en Vida)
 func recibir_dano(cantidad := 1, _desde := Vector2.ZERO) -> bool:
@@ -201,7 +258,7 @@ func _on_golpe_body_entered(body: Node2D) -> void:
 	if body in _enemigos_golpeados:
 		return
 	_enemigos_golpeados.append(body)
-	(body as Enemigo).recibir_dano(dano_melee, global_position)
+	(body as Enemigo).recibir_dano(int(round(dano_melee * _factor_dano())), global_position)
 
 func _disparar() -> void:
 	if not vida.esta_vivo() or escena_proyectil == null:
@@ -210,7 +267,7 @@ func _disparar() -> void:
 	var direccion := _direccion_disparo()
 	var proyectil := escena_proyectil.instantiate()
 	get_parent().add_child(proyectil)
-	proyectil.configurar(direccion, dano_proyectil, velocidad_proyectil)
+	proyectil.configurar(direccion, int(round(dano_proyectil * _factor_dano())), velocidad_proyectil)
 	#Nace cerca del jugador: si naciera mas alla del enemigo pegado (18 px) la
 	#jeringa aparecia detras de el y lo atravesaba sin tocarlo
 	proyectil.global_position = global_position + direccion * 6.0
@@ -246,6 +303,7 @@ func _on_animacion_terminada() -> void:
 
 func _on_vida_murio() -> void:
 	Guardado.borrar()
+	_quitar_boost()
 	set_physics_process(false)
 	detector_enemigos.set_deferred("monitoring", false)
 	temporizador_disparo.stop()
@@ -264,6 +322,10 @@ func _iniciar_secuencia_muerte() -> void:
 	var generador := nivel.get_node_or_null("Generador") if nivel != null else null
 	if generador != null and generador.has_method("detener"):
 		generador.detener()
+	
+	var generador_boost := nivel.get_node_or_null("GeneradorBoost") if nivel != null else null
+	if generador_boost != null and generador_boost.has_method("detener"):
+		generador_boost.detener()
 	
 	for nodo in get_tree().get_nodes_in_group("enemigos"):
 		if nodo is Enemigo:
