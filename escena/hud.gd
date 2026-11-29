@@ -11,10 +11,11 @@ extends CanvasLayer
 
 @onready var barra: ProgressBar = $BarraVida
 @onready var game_over: Control = $GameOver
+@onready var nivel_completado: Control = $NivelCompletado
 @onready var temporizador: Label = $Temporizador
 
-#Tiempo (en segundos) al que se dispara el evento futuro
-@export var duracion_evento := 300.0
+#Duracion del nivel en segundos. El temporizador empieza aqui y cuenta hacia atras
+@export var duracion_nivel := 300.0
 
 signal tiempo_cumplido
 
@@ -26,6 +27,9 @@ var _evento_disparado := false
 func _ready() -> void:
 	_jugador = get_tree().get_first_node_in_group("jugador")
 	game_over.visible = false
+	nivel_completado.visible = false
+	_tiempo = duracion_nivel
+	_actualizar_temporizador()
 
 	if _jugador != null:
 		_jugador.vida.cambio.connect(_on_vida_cambio)
@@ -75,14 +79,23 @@ func _process(delta: float) -> void:
 		return
 	if get_tree().paused:
 		return
-	_tiempo += delta
+	_tiempo = maxf(_tiempo - delta, 0.0)
 	_actualizar_temporizador()
-	if not _evento_disparado and _tiempo >= duracion_evento:
+	if not _evento_disparado and _tiempo <= 0.0:
 		_evento_disparado = true
 		tiempo_cumplido.emit()
+		_on_tiempo_cumplido()
+
+#Se acabo el tiempo: congela el juego y muestra el cartel de nivel completado
+func _on_tiempo_cumplido() -> void:
+	_terminado = true
+	temporizador.visible = false
+	barra.visible = false
+	nivel_completado.visible = true
+	get_tree().paused = true
 
 func _actualizar_temporizador() -> void:
-	var total := int(_tiempo)
+	var total := int(ceil(_tiempo))
 	var minutos := total / 60
 	var segundos := total % 60
 	temporizador.text = "%02d:%02d" % [minutos, segundos]

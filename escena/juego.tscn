@@ -136,6 +136,6 @@ sprite_boss = ExtResource("13_boss")
 
 [node name="HUD" parent="." unique_id=433225868 instance=ExtResource("15_hud")]
 
-[node name="MenuPausa" parent="." instance=ExtResource("16_menu_pausa")]
+[node name="MenuPausa" parent="." unique_id=756490476 instance=ExtResource("16_menu_pausa")]
 
-[node name="Titulo" parent="." instance=ExtResource("17_titulo")]
+[node name="Titulo" parent="." unique_id=893055166 instance=ExtResource("17_titulo")]
