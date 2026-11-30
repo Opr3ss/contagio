@@ -2,6 +2,8 @@ class_name Jugador
 extends CharacterBody2D
 
 signal secuencia_muerte_terminada
+signal subio_nivel(nivel: int)
+signal experiencia_cambiada(xp: float, siguiente: float)
 
 const VELOCIDAD = 200.0
 
@@ -34,6 +36,13 @@ const VELOCIDAD = 200.0
 @export var factor_cadencia_boost := 0.5
 @export var multiplicador_velocidad_boost := 1.35
 
+#Progresion permanente: se aplica encima de los valores base, que no se tocan
+@export_group("Progresion")
+@export var incremento_dano_por_nivel := 0.04
+@export var reduccion_cadencia_por_nivel := 0.025
+#Suelo del multiplicador de cadencia (0.6 = como mucho dispara 1.6x mas rapido)
+@export var cadencia_minima := 0.6
+
 #Referencia al nodo de la animación
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 
@@ -61,18 +70,23 @@ var _enemigos_golpeados: Array[Enemigo] = []
 var _boost_tipo := -1
 var _boost_restante := 0.0
 
+#Nivel permanente (se lee de Progresion al arrancar)
+var _nivel := 1
+
 #Parpadeo al recibir daño: se reutiliza para que varios golpes seguidos no
 #creen tweens compitiendo por el mismo canal de alpha
 var _tween_parpadeo: Tween = null
 
 func _ready() -> void:
+	#Progresion permanente: el nivel se lee del perfil al arrancar
+	_nivel = Progresion.nivel()
 	#Los limites viven en Limites, no en la escena
 	Limites.aplicar_limites_camara(camara)
 	detector_enemigos.body_entered.connect(_on_detector_enemigos_body_entered)
 	detector_enemigos.body_exited.connect(_on_detector_enemigos_body_exited)
 	golpe.body_entered.connect(_on_golpe_body_entered)
 	temporizador_disparo.timeout.connect(_disparar)
-	temporizador_disparo.start(intervalo_disparo)
+	_refrescar_intervalo_disparo()
 	vida.murio.connect(_on_vida_murio)
 	animated_sprite.animation_finished.connect(_on_animacion_terminada)
 	
@@ -167,21 +181,55 @@ func _actualizar_boost(delta: float) -> void:
 		_quitar_boost()
 
 func _refrescar_intervalo_disparo() -> void:
-	var factor := factor_cadencia_boost if _boost_tipo == Boost.Tipo.CADENCIA else 1.0
-	temporizador_disparo.wait_time = intervalo_disparo * factor
+	var factor_boost := factor_cadencia_boost if _boost_tipo == Boost.Tipo.CADENCIA else 1.0
+	temporizador_disparo.wait_time = intervalo_disparo * factor_boost * _factor_cadencia_nivel()
 	temporizador_disparo.start()
 
 func _factor_velocidad() -> float:
 	return multiplicador_velocidad_boost if _boost_tipo == Boost.Tipo.VELOCIDAD else 1.0
 
+#Multiplicadores permanentes por nivel
+func _factor_dano_nivel() -> float:
+	return 1.0 + incremento_dano_por_nivel * float(_nivel - 1)
+
+func _factor_cadencia_nivel() -> float:
+	return maxf(1.0 - reduccion_cadencia_por_nivel * float(_nivel - 1), cadencia_minima)
+
 func _factor_dano() -> float:
-	return multiplicador_dano_boost if _boost_tipo == Boost.Tipo.DANO else 1.0
+	var factor_boost := multiplicador_dano_boost if _boost_tipo == Boost.Tipo.DANO else 1.0
+	return factor_boost * _factor_dano_nivel()
 
 #Lo consulta el HUD; devuelve {} si no hay boost activo
 func info_boost() -> Dictionary:
 	if _boost_tipo < 0:
 		return {}
 	return {"tipo": _boost_tipo, "restante": _boost_restante}
+
+#--- Progresion permanente ---
+
+#La llama el enemigo al morir (Enemigo._morir). La XP vive en Progresion,
+#fuera de partida.save, asi que no se pierde al morir ni al reiniciar
+func agregar_experiencia(cantidad: int) -> void:
+	if cantidad <= 0:
+		return
+	
+	var info := Progresion.agregar_xp(float(cantidad))
+	if int(info["nivel"]) > _nivel:
+		_nivel = int(info["nivel"])
+		#El nuevo multiplicador de cadencia se aplica al temporizador en curso
+		_refrescar_intervalo_disparo()
+		subio_nivel.emit(_nivel)
+	
+	experiencia_cambiada.emit(float(info["xp"]), float(info["siguiente"]))
+
+#Lo consulta el HUD
+func info_nivel() -> Dictionary:
+	var nivel_actual := _nivel if _nivel > 0 else Progresion.nivel()
+	return {
+		"nivel": nivel_actual,
+		"xp": Progresion.xp_en_nivel(),
+		"siguiente": Progresion.xp_para_siguiente(),
+	}
 
 #Devuelve true si el golpe entra (los i-frames viven en Vida)
 func recibir_dano(cantidad := 1, _desde := Vector2.ZERO) -> bool:
@@ -326,10 +374,6 @@ func _iniciar_secuencia_muerte() -> void:
 	var generador_boost := nivel.get_node_or_null("GeneradorBoost") if nivel != null else null
 	if generador_boost != null and generador_boost.has_method("detener"):
 		generador_boost.detener()
-	
-	for nodo in get_tree().get_nodes_in_group("enemigos"):
-		if nodo is Enemigo:
-			(nodo as Enemigo).detener_para_muerte()
 	
 	for proyectil in get_tree().get_nodes_in_group("proyectiles"):
 		if is_instance_valid(proyectil):

@@ -14,6 +14,8 @@ extends CanvasLayer
 @onready var nivel_completado: Control = $NivelCompletado
 @onready var temporizador: Label = $Temporizador
 @onready var indicador_boost: Label = $IndicadorBoost
+@onready var barra_xp: ProgressBar = $BarraXP
+@onready var nivel_label: Label = $NivelLabel
 
 #Duracion del nivel en segundos. El temporizador empieza aqui y cuenta hacia atras
 @export var duracion_nivel := 300.0
@@ -37,7 +39,9 @@ func _ready() -> void:
 		_jugador.vida.cambio.connect(_on_vida_cambio)
 		_jugador.vida.murio.connect(_on_jugador_murio)
 		_on_vida_cambio(_jugador.vida.actual, _jugador.vida.maximo)
+		_conectar_progresion()
 
+	_actualizar_nivel()
 	_restaurar_guardado()
 
 func _on_vida_cambio(actual: int, maximo: int) -> void:
@@ -65,6 +69,8 @@ func _on_jugador_murio() -> void:
 	Guardado.borrar()
 	_terminado = true
 	indicador_boost.visible = false
+	barra_xp.visible = false
+	nivel_label.visible = false
 
 	#Espera a que termine la cinemática de muerte del jugador
 	if _jugador != null and _jugador.has_signal("secuencia_muerte_terminada"):
@@ -98,6 +104,8 @@ func _on_tiempo_cumplido() -> void:
 	temporizador.visible = false
 	barra.visible = false
 	indicador_boost.visible = false
+	barra_xp.visible = false
+	nivel_label.visible = false
 	nivel_completado.visible = true
 	get_tree().paused = true
 
@@ -144,6 +152,44 @@ func _actualizar_indicador_boost() -> void:
 	indicador_boost.text = "%s · %ds" % [Boost.NOMBRES.get(tipo, "BONUS"), int(ceil(restante))]
 	indicador_boost.add_theme_color_override("font_color", Boost.COLORES.get(tipo, Color.WHITE))
 	indicador_boost.visible = true
+
+#--- Progresion permanente ---
+
+func _conectar_progresion() -> void:
+	if _jugador == null:
+		return
+	if _jugador.has_signal("experiencia_cambiada"):
+		_jugador.experiencia_cambiada.connect(_on_experiencia_cambiada)
+	if _jugador.has_signal("subio_nivel"):
+		_jugador.subio_nivel.connect(_on_subio_nivel)
+
+func _actualizar_nivel() -> void:
+	var nivel_actual := Progresion.nivel()
+	var en_nivel := Progresion.xp_en_nivel()
+	var siguiente := Progresion.xp_para_siguiente()
+	
+	if siguiente <= 0.0:
+		#Nivel maximo: barra llena
+		barra_xp.max_value = 1.0
+		barra_xp.value = 1.0
+		nivel_label.text = "NIVEL %d · MÁXIMO" % nivel_actual
+	else:
+		barra_xp.max_value = siguiente
+		barra_xp.value = clampf(en_nivel, 0.0, siguiente)
+		nivel_label.text = "NIVEL %d · %d/%d XP" % [nivel_actual, int(en_nivel), int(siguiente)]
+
+func _on_experiencia_cambiada(_xp: float, _siguiente: float) -> void:
+	_actualizar_nivel()
+
+#Pulso del texto al subir de nivel
+func _on_subio_nivel(_nivel_nuevo: int) -> void:
+	_actualizar_nivel()
+	nivel_label.pivot_offset = nivel_label.size * 0.5
+	var tween := create_tween()
+	tween.tween_property(nivel_label, "scale", Vector2(1.2, 1.2), 0.1)
+	tween.parallel().tween_property(nivel_label, "modulate", Color(1.0, 0.85, 0.35), 0.1)
+	tween.tween_property(nivel_label, "scale", Vector2.ONE, 0.35)
+	tween.parallel().tween_property(nivel_label, "modulate", Color.WHITE, 0.35)
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if get_viewport().is_input_handled():

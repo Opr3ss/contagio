@@ -3,19 +3,19 @@ extends CharacterBody2D
 
 const VELOCIDAD_BASE: float = 128.0
 
-#Separacion entre enemigos: ya no chocan entre si, este empuje evita que se apilen
+#Separacion entre enemigos para que no se apilen
 const RADIO_SEPARACION: float = 16.0
 const FUERZA_SEPARACION: float = 90.0
-#Solape que se tolera antes de empujar (evita temblar cuando ya estan parados)
+#Solape antes de empujar entre enemigos
 const SOLAPE_TOLERADO: float = 4.0
 
-#Mitad del cuerpo visible del jugador (su sprite es de 48x48 y el dibujo ocupa unos 27x46)
+#Mitad del cuerpo visible del jugador la usa el boss para calcular a qué distancia sus bordes tocan al jugador
 const MEDIO_JUGADOR: Vector2 = Vector2(13.5, 23.0)
 
 #Cuanto se mete el borde del enemigo agrandado dentro del jugador al detenerse
 const PENETRACION: float = 6.0
 
-#Margen extra para atacar: evita que un pequeño empujón cancele el ataque
+#Margen extra de ataque: evita que los empujones cancelen ataques
 const MARGEN_ATAQUE: float = 10.0
 
 #Cuanto retrocede al recibir un golpe y cuanto tarda en frenar
@@ -23,24 +23,19 @@ const IMPULSO_RETROCESO: float = 160.0
 const FRENO_RETROCESO: float = 900.0
 
 @export var velocidad: float = VELOCIDAD_BASE
-
-#Distancia a la que se detiene un enemigo de tamaño normal (los agrandados paran al tocar al jugador)
 @export var distancia_contacto: float = 10.0
-
-#Daño que hace al jugador y cada cuanto (el generador lo ajusta por tipo)
 @export var dano := 5
 @export var intervalo_ataque := 1.5
 
-#Referencia al nodo de la animación
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
-
 @onready var vida: Vida = $Vida
 @onready var barra: BarraVida = $BarraVida
 
 var objetivo: Node2D = null
 
-#Escala que se le dio con configurar() y mitad del dibujo de cada animacion (cache)
+#Escala aplicada en configurar() (1 = enemigo normal)
 var _escala := Vector2.ONE
+#Mitad del dibujo visible de cada animacion, guardada para no medirla cada frame
 var _medios_visibles := {}
 
 #Cuanto le frenan los otros enemigos por solaparse (0 = libre, 1 = totalmente tapado)
@@ -50,37 +45,32 @@ var _solape := 0.0
 var _tiempo_ataque := 0.0
 var _empuje := Vector2.ZERO
 
+#Apunta al enemigo en la lista enemigos y busca al jugador
 func _ready() -> void:
 	add_to_group("enemigos")
 	_buscar_objetivo()
 	vida.cambio.connect(_on_vida_cambio)
 	vida.murio.connect(_morir)
-	barra.actualizar(vida.actual, vida.maximo)
-	#Empieza cargado: el primer golpe al entrar en contacto es inmediato
 	_tiempo_ataque = intervalo_ataque
 
+#Aplica aspecto, vida y daño del tipo de enemigo
 func configurar(frames: SpriteFrames, escala := Vector2.ONE, vida_maxima := 40, dano_ := 5) -> void:
 	var sprite := $AnimatedSprite2D as AnimatedSprite2D
 	sprite.sprite_frames = frames
 	scale = escala
 	_escala = escala
 	_medios_visibles.clear()
-	
-	#Se usan $ directos porque configurar() corre antes de add_child() y las @onready aun no existen
 	var vida_nodo := $Vida as Vida
 	vida_nodo.maximo = vida_maxima
 	vida_nodo.actual = vida_maxima
 	dano = dano_
-	
 	var barra_nodo := $BarraVida as BarraVida
 	barra_nodo.configurar(28.0 * sqrt(escala.x))
-	barra_nodo.actualizar(vida_nodo.actual, vida_nodo.maximo)
 
 func _buscar_objetivo() -> void:
 	objetivo = get_tree().get_first_node_in_group("jugador") as Node2D
 
-#Centro del hitbox en coordenadas globales. El CollisionShape2D esta desplazado
-#respecto al origen del sprite (y escalado en el boss), asi que no vale global_position
+#Punto de colisión del enemigo pra la dirección que se le da al proyectil
 func centro_colision() -> Vector2:
 	var forma := get_node_or_null("CollisionShape2D") as Node2D
 	return forma.global_position if forma != null else global_position
@@ -88,14 +78,12 @@ func centro_colision() -> Vector2:
 func _on_vida_cambio(actual: int, maximo: int) -> void:
 	barra.actualizar(actual, maximo)
 
-#Devuelve true si el golpe entra
+#Enemigo recibe golpe: resta vida, retroceso y parpadeo rojo
 func recibir_dano(cantidad := 1, desde := Vector2.ZERO) -> bool:
 	if not vida.recibir(cantidad):
 		return false
-	
 	if desde != Vector2.ZERO:
 		_empuje = (global_position - desde).normalized() * IMPULSO_RETROCESO
-	
 	_parpadear()
 	return true
 
@@ -104,18 +92,19 @@ func _parpadear() -> void:
 	var tween := create_tween()
 	tween.tween_property(animated_sprite, "modulate", Color.WHITE, 0.12)
 
-func detener_para_muerte() -> void:
-	set_physics_process(false)
-	$CollisionShape2D.set_deferred("disabled", true)
-	remove_from_group("enemigos")
-	if is_instance_valid(barra):
-		barra.visible = false
+#XP que deja el enemigo al morir, se deriva de la vida
+func experiencia() -> int:
+	return maxi(1, roundi(vida.maximo / 4.0))
 
 func _morir() -> void:
 	set_physics_process(false)
 	$CollisionShape2D.set_deferred("disabled", true)
 	remove_from_group("enemigos")
 	barra.visible = false
+	
+	#La XP se da aqui, la unica puerta de salida de todos los enemigos
+	if is_instance_valid(objetivo) and objetivo.has_method("agregar_experiencia"):
+		objetivo.agregar_experiencia(experiencia())
 	
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, 0.25)

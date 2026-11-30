@@ -5,6 +5,7 @@ extends CanvasLayer
 @onready var btn_reanudar: Button = $Centro/Panel/VBox/Reanudar
 @onready var btn_reiniciar: Button = $Centro/Panel/VBox/Reiniciar
 @onready var btn_guardar_salir: Button = $Centro/Panel/VBox/GuardarSalir
+@onready var nivel_label: Label = $Centro/Panel/VBox/Nivel
 
 func _ready() -> void:
 	visible = false
@@ -32,7 +33,19 @@ func _unhandled_input(evento: InputEvent) -> void:
 func _pausar() -> void:
 	visible = true
 	get_tree().paused = true
+	_actualizar_nivel()
 	btn_reanudar.grab_focus()
+
+#La progresion es permanente: se muestra aunque la partida actual se pierda
+func _actualizar_nivel() -> void:
+	var nivel_actual := Progresion.nivel()
+	var siguiente := Progresion.xp_para_siguiente()
+	if siguiente <= 0.0:
+		nivel_label.text = "NIVEL %d · MÁXIMO" % nivel_actual
+	else:
+		nivel_label.text = "NIVEL %d · %d/%d XP" % [
+			nivel_actual, int(Progresion.xp_en_nivel()), int(siguiente)
+		]
 
 func _reanudar() -> void:
 	visible = false

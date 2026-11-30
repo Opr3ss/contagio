@@ -144,7 +144,7 @@ contenedor_ruta = NodePath("../Entidades")
 [node name="TemporizadorBoost" type="Timer" parent="Nivel1/GeneradorBoost" unique_id=695159161]
 wait_time = 30.0
 
-[node name="TemporizadorCuracion" type="Timer" parent="Nivel1/GeneradorBoost"]
+[node name="TemporizadorCuracion" type="Timer" parent="Nivel1/GeneradorBoost" unique_id=779012909]
 wait_time = 60.0
 
 [node name="HUD" parent="." unique_id=433225868 instance=ExtResource("15_hud")]

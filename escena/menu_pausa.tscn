@@ -99,6 +99,12 @@ theme_override_font_sizes/font_size = 40
 text = "PAUSA"
 horizontal_alignment = 1
 
+[node name="Nivel" type="Label" parent="Centro/Panel/VBox"]
+theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
+theme_override_font_sizes/font_size = 20
+text = "NIVEL 1 · 0/100 XP"
+horizontal_alignment = 1
+
 [node name="Reanudar" type="Button" parent="Centro/Panel/VBox"]
 custom_minimum_size = Vector2(200, 0)
 theme_override_styles/normal = SubResource("StyleBoxFlat_boton")

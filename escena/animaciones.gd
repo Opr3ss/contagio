@@ -1,6 +1,7 @@
 class_name Animaciones
 extends RefCounted
 
+#Movimiento
 const DERECHA := &"mover_der"
 const IZQUIERDA := &"mover_izq"
 const ARRIBA := &"mover_arriba"
@@ -19,7 +20,7 @@ const MUERTE_IZQUIERDA := &"dying_izq"
 const MUERTE_ARRIBA := &"dying_arriba"
 const MUERTE_ABAJO := &"dying_abajo"
 
-#Traduce una direccion a su animacion.
+
 static func de_direccion(direccion: Vector2, prioridad_horizontal := false) -> StringName:
 	if direccion.is_zero_approx():
 		return QUIETO
@@ -34,7 +35,7 @@ static func de_direccion(direccion: Vector2, prioridad_horizontal := false) -> S
 	
 	return ABAJO if direccion.y > 0.0 else ARRIBA
 
-#Variante para el golpe melee
+#Variantes golpe melee
 static func de_direccion_ataque(direccion: Vector2, prioridad_horizontal := false) -> StringName:
 	if direccion.is_zero_approx():
 		return ATAQUE_ABAJO
@@ -48,7 +49,7 @@ static func de_direccion_ataque(direccion: Vector2, prioridad_horizontal := fals
 	
 	return ATAQUE_ABAJO if direccion.y > 0.0 else ATAQUE_ARRIBA
 
-#Variante para la muerte: reutiliza la direccion del jugador
+#Variantes muerte
 static func animacion_muerte(direccion: Vector2, prioridad_horizontal := false) -> StringName:
 	if direccion.is_zero_approx():
 		return MUERTE_ABAJO
@@ -64,7 +65,6 @@ static func animacion_muerte(direccion: Vector2, prioridad_horizontal := false) 
 
 #Evita reiniciar la animacion en cada frame
 static func reproducir(sprite: AnimatedSprite2D, animacion: StringName) -> void:
-	#Evita errores si la animacion no existe en este sprite (p. ej. enemigos sin idle)
 	if sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(animacion):
 		return
 	if sprite.animation != animacion:

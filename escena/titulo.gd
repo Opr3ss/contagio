@@ -1,37 +1,29 @@
 extends CanvasLayer
 
-#Pantalla de titulo que aparece al iniciar la partida.
-#Congela el juego (arbol pausado) mientras crece el titulo; se reanuda
-#al pulsar una tecla de movimiento.
-
 const ACCIONES_MOVIMIENTO := ["izquierda", "derecha", "arriba", "abajo"]
 
 @onready var fondo: ColorRect = $Fondo
 @onready var etiqueta: Label = $Centro/VBox/Etiqueta
 @onready var objetivo: Label = $Centro/VBox/Objetivo
+@onready var progreso: Label = $Centro/VBox/Progreso
 @onready var pista: Label = $Centro/VBox/Pista
 
 var _tween: Tween = null
 var _cerrando := false
 
 func _ready() -> void:
-	#Procesa siempre, incluso con el arbol pausado
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 20
 
-	#Partida guardada en la pantalla de nivel completado: se vuelve directo
-	#a esa pantalla (el HUD ya pausa el arbol) en vez de mostrar el titulo
 	if Guardado.esta_completado():
 		visible = false
 		queue_free()
 		return
 
-	#Pivote centrado para que el escalado sea desde el centro.
-	#Se usa el tamano minimo (basado en el texto) porque el layout
-	#todavia no se ha calculado en _ready.
 	etiqueta.pivot_offset = etiqueta.get_minimum_size() * 0.5
 
-	#Congela el resto del juego
+	progreso.text = _texto_progreso()
+
 	get_tree().paused = true
 
 	etiqueta.scale = Vector2(0.08, 0.08)
@@ -46,10 +38,17 @@ func _animar() -> void:
 	_tween.set_parallel(true)
 	_tween.tween_property(etiqueta, "scale", Vector2.ONE, 3.0) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	#Los textos aparecen al mismo tiempo con el mismo efecto de fundido
 	_tween.tween_property(etiqueta, "modulate:a", 1.0, 0.5)
 	_tween.tween_property(objetivo, "modulate:a", 1.0, 0.5)
+	_tween.tween_property(progreso, "modulate:a", 1.0, 0.5)
 	_tween.tween_property(pista, "modulate:a", 1.0, 0.5)
+
+func _texto_progreso() -> String:
+	var nivel_actual := Progresion.nivel()
+	var siguiente := Progresion.xp_para_siguiente()
+	if siguiente <= 0.0:
+		return "NIVEL %d · MÁXIMO" % nivel_actual
+	return "NIVEL %d · %d/%d XP" % [nivel_actual, int(Progresion.xp_en_nivel()), int(siguiente)]
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _cerrando:
@@ -76,6 +75,7 @@ func _cerrar() -> void:
 	t.set_parallel(true)
 	t.tween_property(etiqueta, "modulate:a", 0.0, 0.35)
 	t.tween_property(objetivo, "modulate:a", 0.0, 0.35)
+	t.tween_property(progreso, "modulate:a", 0.0, 0.35)
 	t.tween_property(pista, "modulate:a", 0.0, 0.35)
 	t.tween_property(fondo, "modulate:a", 0.0, 0.35)
 	t.finished.connect(_finalizar)
