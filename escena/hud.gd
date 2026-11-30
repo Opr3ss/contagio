@@ -127,13 +127,48 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	if not _terminado:
 		return
+	
+	#Cada pantalla final tiene sus propias opciones
+	if nivel_completado.visible:
+		_input_nivel_completado(evento)
+	else:
+		_input_game_over(evento)
 
+func _input_game_over(evento: InputEvent) -> void:
 	if evento.is_action_pressed("ui_accept"):
 		get_viewport().set_input_as_handled()
-		get_tree().paused = false
-		get_tree().reload_current_scene()
+		_reiniciar()
 	
 	if evento.is_action_pressed("salir"):
 		get_viewport().set_input_as_handled()
 		get_tree().paused = false
 		get_tree().quit()
+
+#ESPACIO: reiniciar, ESC: guardar y salir.
+#ENTER no hace nada: "Siguiente nivel" es solo un indicador de lo que vendra
+func _input_nivel_completado(evento: InputEvent) -> void:
+	if evento.is_action_pressed("salir"):
+		get_viewport().set_input_as_handled()
+		_guardar_y_salir()
+		return
+	
+	if not (evento is InputEventKey):
+		return
+	var tecla := evento as InputEventKey
+	if not tecla.pressed or tecla.echo:
+		return
+	
+	if tecla.physical_keycode == KEY_SPACE:
+		get_viewport().set_input_as_handled()
+		_reiniciar()
+
+func _reiniciar() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+func _guardar_y_salir() -> void:
+	var generador := get_node_or_null("../Nivel1/Generador")
+	var contenedor := get_node_or_null("../Nivel1/Entidades")
+	Guardado.guardar(_jugador, generador, contenedor)
+	get_tree().paused = false
+	get_tree().quit()
