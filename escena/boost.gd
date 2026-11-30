@@ -4,22 +4,34 @@ extends Area2D
 #Objeto recogible que da una mejora temporal al jugador.
 #Solo hay un boost activo a la vez: recoger otro sustituye al anterior.
 
-enum Tipo { DANO, CADENCIA, VELOCIDAD }
+enum Tipo { DANO, CADENCIA, VELOCIDAD, CURACION }
 
 const NOMBRES := {
 	Tipo.DANO: "DAÑO",
 	Tipo.CADENCIA: "CADENCIA",
 	Tipo.VELOCIDAD: "VELOCIDAD",
+	Tipo.CURACION: "CURACIÓN",
 }
 
 const COLORES := {
 	Tipo.DANO: Color(1.0, 0.45, 0.25),
 	Tipo.CADENCIA: Color(1.0, 0.85, 0.2),
 	Tipo.VELOCIDAD: Color(0.35, 0.8, 1.0),
+	Tipo.CURACION: Color(0.3, 1.0, 0.45),
+}
+
+#Cada tipo usa su propio png; boost.png queda como imagen por defecto
+const TEXTURAS := {
+	Tipo.DANO: preload("res://graficos/objetos/boost_daño.png"),
+	Tipo.CADENCIA: preload("res://graficos/objetos/boost_cadencia.png"),
+	Tipo.VELOCIDAD: preload("res://graficos/objetos/boost_velocidad.png"),
+	Tipo.CURACION: preload("res://graficos/objetos/boost_curacion.png"),
 }
 
 @export var tipo: Tipo = Tipo.DANO
 @export var duracion := 15.0
+#Vida que recupera el boost de curacion (los demas ignoran este valor)
+@export var curacion := 30
 
 #Balanceo vertical del sprite (no mueve la hitbox)
 @export var amplitud := 6.0
@@ -34,6 +46,7 @@ var _recogido := false
 
 func _ready() -> void:
 	_base_y = sprite.position.y
+	sprite.texture = TEXTURAS.get(tipo, sprite.texture)
 	var color := color_tipo()
 	brillo.modulate = Color(color.r, color.g, color.b, 0.8)
 	body_entered.connect(_on_body_entered)
@@ -56,7 +69,10 @@ func _on_body_entered(body: Node2D) -> void:
 	
 	_recogido = true
 	set_deferred("monitoring", false)
-	jugador.aplicar_boost(tipo, duracion)
+	if tipo == Tipo.CURACION:
+		jugador.vida.curar(curacion)
+	else:
+		jugador.aplicar_boost(tipo, duracion)
 	_animar_recogida()
 
 #Animacion simple al recogerlo: crece, sube y se desvanece

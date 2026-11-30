@@ -50,6 +50,10 @@ func _on_guardar_salir_pressed() -> void:
 	var jugador := get_tree().get_first_node_in_group("jugador")
 	var generador := get_node_or_null("../Nivel1/Generador")
 	var contenedor := get_node_or_null("../Nivel1/Entidades")
-	Guardado.guardar(jugador, generador, contenedor)
+	var hud := get_node_or_null("../HUD")
+	var extras := {}
+	if hud != null and hud.has_method("datos_guardado"):
+		extras = hud.datos_guardado()
+	Guardado.guardar(jugador, generador, contenedor, extras)
 	get_tree().paused = false
 	get_tree().quit()

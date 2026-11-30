@@ -19,6 +19,13 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 20
 
+	#Partida guardada en la pantalla de nivel completado: se vuelve directo
+	#a esa pantalla (el HUD ya pausa el arbol) en vez de mostrar el titulo
+	if Guardado.esta_completado():
+		visible = false
+		queue_free()
+		return
+
 	#Pivote centrado para que el escalado sea desde el centro.
 	#Se usa el tamano minimo (basado en el texto) porque el layout
 	#todavia no se ha calculado en _ready.

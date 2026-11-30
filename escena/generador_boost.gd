@@ -1,7 +1,8 @@
 extends Node
 
 #Genera un objeto de boost en un punto al azar del mapa cada cierto tiempo.
-#Solo hay un boost sin recoger a la vez: si ya hay uno, ese tick no genera otro.
+#Los boosts de mejora salen cada 30 s (uno sin recoger a la vez) y el de
+#curacion tiene su propio ritmo de 60 s, independiente de los demas.
 
 @export var escena_boost: PackedScene
 
@@ -10,6 +11,10 @@ extends Node
 @export_group("Ritmo")
 @export var intervalo := 30.0
 @export var duracion := 15.0
+
+@export_group("Curacion")
+@export var intervalo_curacion := 60.0
+@export var curacion := 30
 
 @export_group("Tipos")
 #Probabilidad de que salga velocidad. El resto se reparte a partes iguales
@@ -24,6 +29,7 @@ const RADIO_LIBRE := 16.0
 const INTENTOS := 12
 
 @onready var temporizador: Timer = $TemporizadorBoost
+@onready var temporizador_curacion: Timer = $TemporizadorCuracion
 @onready var contenedor: Node2D = _buscar_contenedor()
 
 #Consulta reutilizada para descartar puntos sobre arboles/arbustos
@@ -31,11 +37,14 @@ var _consulta: PhysicsShapeQueryParameters2D
 
 func _ready() -> void:
 	_crear_consulta()
-	temporizador.timeout.connect(_on_temporizador_timeout)
+	temporizador.timeout.connect(_on_temporizador_boost_timeout)
 	temporizador.start(intervalo)
+	temporizador_curacion.timeout.connect(_on_temporizador_curacion_timeout)
+	temporizador_curacion.start(intervalo_curacion)
 
 func detener() -> void:
 	temporizador.stop()
+	temporizador_curacion.stop()
 	set_process(false)
 
 func _buscar_contenedor() -> Node2D:
@@ -52,18 +61,36 @@ func _crear_consulta() -> void:
 	_consulta.collision_mask = 1
 	_consulta.collide_with_bodies = true
 
-func _on_temporizador_timeout() -> void:
-	if not _hay_boost_en_mapa():
+func _on_temporizador_boost_timeout() -> void:
+	if not _hay_boost_de_buff():
 		_crear_boost()
 	temporizador.start(intervalo)
 
-func _hay_boost_en_mapa() -> bool:
+#La curacion sale una vez por minuto, aunque haya un boost de mejora en el mapa
+func _on_temporizador_curacion_timeout() -> void:
+	if not _hay_boost(Boost.Tipo.CURACION):
+		_crear_boost(Boost.Tipo.CURACION)
+	temporizador_curacion.start(intervalo_curacion)
+
+#tipo -1 = cualquier boost
+func _hay_boost(tipo := -1) -> bool:
 	for nodo in get_tree().get_nodes_in_group("boosts"):
-		if is_instance_valid(nodo) and not nodo.is_queued_for_deletion():
+		if not is_instance_valid(nodo) or nodo.is_queued_for_deletion():
+			continue
+		if tipo < 0 or (nodo as Boost).tipo == tipo:
 			return true
 	return false
 
-func _crear_boost() -> void:
+#Un boost de curacion no impide que salga otro de mejora (y viceversa)
+func _hay_boost_de_buff() -> bool:
+	for nodo in get_tree().get_nodes_in_group("boosts"):
+		if not is_instance_valid(nodo) or nodo.is_queued_for_deletion():
+			continue
+		if (nodo as Boost).tipo != Boost.Tipo.CURACION:
+			return true
+	return false
+
+func _crear_boost(tipo := -1) -> void:
 	if escena_boost == null or contenedor == null:
 		push_error("GeneradorBoost sin 'escena_boost' o 'contenedor' asignado")
 		return
@@ -77,8 +104,9 @@ func _crear_boost() -> void:
 		push_error("La escena de boost no usa boost.gd")
 		return
 	
-	boost.tipo = _elegir_tipo()
+	boost.tipo = _elegir_tipo() if tipo < 0 else tipo
 	boost.duracion = duracion
+	boost.curacion = curacion
 	boost.position = punto
 	contenedor.add_child(boost, true)
 

@@ -24,11 +24,14 @@ static func _asegurar_carpeta() -> void:
 	if not DirAccess.dir_exists_absolute(carpeta):
 		DirAccess.make_dir_recursive_absolute(carpeta)
 
-static func guardar(jugador: Node, generador: Node, contenedor: Node) -> bool:
+#extras: datos que aporta quien guarda (cronometro, pantalla de nivel completado...)
+static func guardar(jugador: Node, generador: Node, contenedor: Node, extras := {}) -> bool:
 	_asegurar_carpeta()
 
 	var datos := {}
 	datos["version"] = 1
+	for clave in extras:
+		datos[clave] = extras[clave]
 
 	#Tiempo y ritmo del spawner
 	if generador != null:
@@ -79,21 +82,31 @@ static func guardar(jugador: Node, generador: Node, contenedor: Node) -> bool:
 	archivo.close()
 	return true
 
-static func cargar(jugador: Node, generador: Node, contenedor: Node) -> bool:
+#Devuelve los datos del archivo de guardado, o {} si no existe o esta corrupto
+static func leer() -> Dictionary:
 	if not existe():
-		return false
+		return {}
 
 	var archivo := FileAccess.open(_ruta(), FileAccess.READ)
 	if archivo == null:
-		return false
+		return {}
 	var texto := archivo.get_as_text()
 	archivo.close()
 
 	var json := JSON.new()
 	if json.parse(texto) != OK:
-		return false
-	var datos = json.data
-	if not (datos is Dictionary):
+		return {}
+	if not (json.data is Dictionary):
+		return {}
+	return json.data
+
+#True si la partida se guardo en la pantalla de nivel completado
+static func esta_completado() -> bool:
+	return bool(leer().get("nivel_completado", false))
+
+static func cargar(jugador: Node, generador: Node, contenedor: Node) -> bool:
+	var datos := leer()
+	if datos.is_empty():
 		return false
 
 	#Tiempo y ritmo del spawner

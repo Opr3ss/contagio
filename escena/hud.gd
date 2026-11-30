@@ -38,6 +38,8 @@ func _ready() -> void:
 		_jugador.vida.murio.connect(_on_jugador_murio)
 		_on_vida_cambio(_jugador.vida.actual, _jugador.vida.maximo)
 
+	_restaurar_guardado()
+
 func _on_vida_cambio(actual: int, maximo: int) -> void:
 	barra.max_value = maximo
 	barra.value = actual
@@ -105,6 +107,27 @@ func _actualizar_temporizador() -> void:
 	var segundos := total % 60
 	temporizador.text = "%02d:%02d" % [minutos, segundos]
 
+#Datos del HUD que se guardan junto a la partida
+func datos_guardado() -> Dictionary:
+	return {
+		"tiempo_restante": _tiempo,
+		"nivel_completado": nivel_completado.visible,
+	}
+
+#Si la partida guardada estaba en la pantalla de nivel completado, se vuelve
+#a mostrar esa pantalla con las mismas opciones al iniciar el juego
+func _restaurar_guardado() -> void:
+	var datos := Guardado.leer()
+	if datos.is_empty():
+		return
+	
+	if datos.has("tiempo_restante"):
+		_tiempo = clampf(float(datos["tiempo_restante"]), 0.0, duracion_nivel)
+		_actualizar_temporizador()
+	
+	if bool(datos.get("nivel_completado", false)):
+		_on_tiempo_cumplido()
+
 #Indicador pequeno encima de la barra de vida con el boost activo
 func _actualizar_indicador_boost() -> void:
 	if _jugador == null or not is_instance_valid(_jugador) or not _jugador.has_method("info_boost"):
@@ -163,12 +186,14 @@ func _input_nivel_completado(evento: InputEvent) -> void:
 		_reiniciar()
 
 func _reiniciar() -> void:
+	#Igual que en el menu de pausa: reiniciar descarta la partida guardada
+	Guardado.borrar()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
 func _guardar_y_salir() -> void:
 	var generador := get_node_or_null("../Nivel1/Generador")
 	var contenedor := get_node_or_null("../Nivel1/Entidades")
-	Guardado.guardar(_jugador, generador, contenedor)
+	Guardado.guardar(_jugador, generador, contenedor, datos_guardado())
 	get_tree().paused = false
 	get_tree().quit()
