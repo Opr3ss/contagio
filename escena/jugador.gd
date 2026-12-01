@@ -231,7 +231,6 @@ func info_nivel() -> Dictionary:
 		"siguiente": Progresion.xp_para_siguiente(),
 	}
 
-#Devuelve true si el golpe entra (los i-frames viven en Vida)
 func recibir_dano(cantidad := 1, _desde := Vector2.ZERO) -> bool:
 	if not vida.recibir(cantidad):
 		return false

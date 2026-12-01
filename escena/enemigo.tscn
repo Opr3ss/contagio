@@ -24,7 +24,6 @@ shape = SubResource("CapsuleShape2D_enemigo")
 
 [node name="Vida" type="Node" parent="."]
 script = ExtResource("2_vida")
-invulnerabilidad = 0.0
 
 [node name="BarraVida" type="Node2D" parent="."]
 script = ExtResource("3_barra")
