@@ -1,8 +1,7 @@
 class_name Proyectil
 extends Area2D
 
-#Jeringa automatica del jugador
-
+#Jeringa automática del jugador
 @export var velocidad := 420.0
 @export var dano := 20
 @export var duracion := 1.5
@@ -13,8 +12,6 @@ var _usado := false
 
 @onready var _forma: CollisionShape2D = $CollisionShape2D
 
-#Consulta reutilizada para detectar solapes que body_entered puede no avisar
-#(por ejemplo, cuando la jeringa aparece ya dentro de un enemigo pegado)
 var _consulta: PhysicsShapeQueryParameters2D
 
 func _ready() -> void:
@@ -47,8 +44,7 @@ func _physics_process(delta: float) -> void:
 
 	_comprobar_solape()
 
-#Comprueba el solape con el hitbox real del enemigo. Es mas fiable que
-#body_entered cuando el proyectil nace pegado o roza con muy poco margen
+#Soluciona problema de que a veces los proyectiles no golpeen a enemigos cercanos
 func _comprobar_solape() -> void:
 	_consulta.transform = _forma.global_transform
 	var resultados := get_world_2d().direct_space_state.intersect_shape(_consulta, 8)
@@ -71,7 +67,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if _usado:
 		return
 
-	#Los enemigos reciben daño; los arboles/arbustos solo paran la jeringa
+	#Los enemigos reciben daño; los arboles y arbustos solo paran la jeringa
 	if body is Enemigo:
 		_golpear(body)
 	else:

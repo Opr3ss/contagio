@@ -1,6 +1,6 @@
 extends Node
 
-#Genera enemigos periodicamente, fuera de la vista de la camara
+#Genera enemigos periodicamente, fuera de la vista de la cÁmara
 
 @export var escena_enemigo: PackedScene
 
@@ -41,14 +41,12 @@ var _consulta_aparicion: PhysicsShapeQueryParameters2D
 
 var tiempo_inicio := 0
 
-#Bosses ya generados; se guarda en la partida para no repetirlos al cargar
+#Bosses ya generados, se guarda en la partida para no repetirlos al cargar
 var indice_boss := 0
 
 func _ready() -> void:
 	tiempo_inicio = Time.get_ticks_msec()
-	
 	_crear_consulta_aparicion()
-	
 	temporizador_enemigos.timeout.connect(_on_temporizador_enemigos_timeout)
 	temporizador_boss.timeout.connect(_on_temporizador_boss_timeout)
 	temporizador_enemigos.start(intervalo_inicial)
@@ -58,15 +56,6 @@ func _ready() -> void:
 	if Guardado.existe():
 		var jugador := get_tree().get_first_node_in_group("jugador")
 		Guardado.cargar(jugador, self, contenedor)
-
-func detener() -> void:
-	var t1 := get_node_or_null("TemporizadorEnemigos") as Timer
-	var t2 := get_node_or_null("TemporizadorBoss") as Timer
-	if t1 != null:
-		t1.stop()
-	if t2 != null:
-		t2.stop()
-	set_process(false)
 
 func _buscar_contenedor() -> Node2D:
 	if contenedor_ruta.is_empty():

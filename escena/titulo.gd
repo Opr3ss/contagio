@@ -33,6 +33,7 @@ func _ready() -> void:
 	
 	_animar()
 
+#Animacion entrada pantalla de título
 func _animar() -> void:
 	_tween = create_tween()
 	_tween.set_parallel(true)
@@ -53,7 +54,8 @@ func _texto_progreso() -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if _cerrando:
 		return
-
+		
+#Tecla de movimiento para empezar
 	var es_movimiento := false
 	for accion in ACCIONES_MOVIMIENTO:
 		if event.is_action_pressed(accion):
@@ -66,6 +68,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	_cerrar()
 
+#Funcion salida del título
 func _cerrar() -> void:
 	_cerrando = true
 	if _tween != null and _tween.is_valid():

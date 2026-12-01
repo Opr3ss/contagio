@@ -4,6 +4,8 @@ extends Node2D
 #Barra de vida que sigue al enemigo y solo aparece tras el primer daño.
 @export var ancho := 28.0
 @export var alto := 3.0
+
+@export var distancia := 30.0
 @export var color_fondo := Color(0.05, 0.05, 0.05, 0.85)
 @export var color_relleno := Color(0.9, 0.25, 0.25)
 
@@ -15,9 +17,10 @@ func _ready() -> void:
 	z_index = 10
 	visible = false
 
-#Ancho distinto por enemigo por el boss que es más grande
-func configurar(ancho_: float) -> void:
+#Ancho y distancia al enemigo distintos por enemigo por el boss que es más grande
+func configurar(ancho_: float, distancia_: float = 30.0) -> void:
 	ancho = ancho_
+	distancia = distancia_
 	queue_redraw()
 
 func actualizar(actual: float, maximo: float) -> void:
@@ -31,8 +34,7 @@ func _process(_delta: float) -> void:
 	var padre := get_parent() as Node2D
 	if padre == null:
 		return
-	var desplazamiento := 24.0 * padre.scale.y + 6.0
-	global_position = (padre.global_position + Vector2(0.0, desplazamiento)).round()
+	global_position = (padre.global_position + Vector2(0.0, distancia)).round()
 
 #Posición y pintado de los rectángulos que forman la barra
 func _draw() -> void:

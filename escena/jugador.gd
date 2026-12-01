@@ -364,15 +364,8 @@ func _on_vida_murio() -> void:
 	_iniciar_secuencia_muerte()
 
 func _iniciar_secuencia_muerte() -> void:
-	#Detiene el mundo: spawner, enemigos y proyectiles
+	#Los generadores los para la pausa del Game Over: aqui solo se limpia lo que vuela
 	var nivel := get_node_or_null("../..") as Node2D
-	var generador := nivel.get_node_or_null("Generador") if nivel != null else null
-	if generador != null and generador.has_method("detener"):
-		generador.detener()
-	
-	var generador_boost := nivel.get_node_or_null("GeneradorBoost") if nivel != null else null
-	if generador_boost != null and generador_boost.has_method("detener"):
-		generador_boost.detener()
 	
 	for proyectil in get_tree().get_nodes_in_group("proyectiles"):
 		if is_instance_valid(proyectil):

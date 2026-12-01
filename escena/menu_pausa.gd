@@ -1,7 +1,6 @@
 extends CanvasLayer
 
-#Menu de pausa durante la partida
-
+#Menú de pausa durante la partida
 @onready var btn_reanudar: Button = $Centro/Panel/VBox/Reanudar
 @onready var btn_reiniciar: Button = $Centro/Panel/VBox/Reiniciar
 @onready var btn_guardar_salir: Button = $Centro/Panel/VBox/GuardarSalir
@@ -19,7 +18,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if not evento.is_action_pressed("pausa"):
 		return
 
-	#No pausar si la partida ya termino (el HUD gestiona la salida)
+	#No pausar si la partida ya termino
 	var hud := get_node_or_null("../HUD")
 	if hud != null and hud.has_method("esta_terminado") and hud.esta_terminado():
 		return
@@ -36,7 +35,7 @@ func _pausar() -> void:
 	_actualizar_nivel()
 	btn_reanudar.grab_focus()
 
-#La progresion es permanente: se muestra aunque la partida actual se pierda
+#Progresión permanente: nivel y experiencia
 func _actualizar_nivel() -> void:
 	var nivel_actual := Progresion.nivel()
 	var siguiente := Progresion.xp_para_siguiente()

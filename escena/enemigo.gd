@@ -9,12 +9,6 @@ const FUERZA_SEPARACION: float = 90.0
 #Solape antes de empujar entre enemigos
 const SOLAPE_TOLERADO: float = 4.0
 
-#Mitad del cuerpo visible del jugador la usa el boss para calcular a qué distancia sus bordes tocan al jugador
-const MEDIO_JUGADOR: Vector2 = Vector2(13.5, 23.0)
-
-#Cuanto se mete el borde del enemigo agrandado dentro del jugador al detenerse
-const PENETRACION: float = 6.0
-
 #Margen extra de ataque: evita que los empujones cancelen ataques
 const MARGEN_ATAQUE: float = 10.0
 
@@ -32,11 +26,6 @@ const FRENO_RETROCESO: float = 900.0
 @onready var barra: BarraVida = $BarraVida
 
 var objetivo: Node2D = null
-
-#Escala aplicada en configurar() (1 = enemigo normal)
-var _escala := Vector2.ONE
-#Mitad del dibujo visible de cada animacion, guardada para no medirla cada frame
-var _medios_visibles := {}
 
 #Cuanto le frenan los otros enemigos por solaparse (0 = libre, 1 = totalmente tapado)
 var _solape := 0.0
@@ -58,14 +47,15 @@ func configurar(frames: SpriteFrames, escala := Vector2.ONE, vida_maxima := 40, 
 	var sprite := $AnimatedSprite2D as AnimatedSprite2D
 	sprite.sprite_frames = frames
 	scale = escala
-	_escala = escala
-	_medios_visibles.clear()
+	#Distancia de parada boss
+	if escala != Vector2.ONE:
+		distancia_contacto = 76.0
 	var vida_nodo := $Vida as Vida
 	vida_nodo.maximo = vida_maxima
 	vida_nodo.actual = vida_maxima
 	dano = dano_
 	var barra_nodo := $BarraVida as BarraVida
-	barra_nodo.configurar(28.0 * sqrt(escala.x))
+	barra_nodo.configurar(28.0 * sqrt(escala.x), 30.0 if escala == Vector2.ONE else 64.0)
 
 func _buscar_objetivo() -> void:
 	objetivo = get_tree().get_first_node_in_group("jugador") as Node2D
@@ -92,17 +82,17 @@ func _parpadear() -> void:
 	var tween := create_tween()
 	tween.tween_property(animated_sprite, "modulate", Color.WHITE, 0.12)
 
-#XP que deja el enemigo al morir, se deriva de la vida
+#XP que da el enemigo, se deriva de la vida
 func experiencia() -> int:
 	return maxi(1, roundi(vida.maximo / 4.0))
 
+#Al morir, el enemigo da XP, se hace trasparente y desaparece
 func _morir() -> void:
 	set_physics_process(false)
 	$CollisionShape2D.set_deferred("disabled", true)
 	remove_from_group("enemigos")
 	barra.visible = false
 	
-	#La XP se da aqui, la unica puerta de salida de todos los enemigos
 	if is_instance_valid(objetivo) and objetivo.has_method("agregar_experiencia"):
 		objetivo.agregar_experiencia(experiencia())
 	
@@ -110,7 +100,7 @@ func _morir() -> void:
 	tween.tween_property(self, "modulate:a", 0.0, 0.25)
 	tween.tween_callback(queue_free)
 
-#Movimiento persigue al jugador y choca con el resto del mundo
+#Localiza al jugador si no lo tiene ya localizado
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(objetivo):
 		objetivo = null
@@ -122,20 +112,17 @@ func _physics_process(delta: float) -> void:
 	#Se detiene al contacto
 	var hacia := objetivo.global_position - global_position
 	var direccion := hacia.normalized()
-	var separacion := _separacion()
+	var separacion := _separacion()		#Para evitar que se apilen
 	
 	var distancia := hacia.length()
-	var distancia_contacto_actual := _distancia_contacto(direccion)
-	var en_contacto := distancia <= distancia_contacto_actual
-	#Se ataca con margen extra: los empujones de los otros enemigos dejan al
-	#enemigo justo fuera de la distancia de contacto y el ataque no salia nunca
-	var en_rango_ataque := distancia <= distancia_contacto_actual + MARGEN_ATAQUE
+	var en_contacto := distancia <= distancia_contacto
+	#Se ataca con margen extra para que el empujon entre enemigos no cancele los ataques
+	var en_rango_ataque := distancia <= distancia_contacto + MARGEN_ATAQUE
 	
 	var acercamiento := direccion * velocidad
-	#Dentro de la distancia de contacto ya no se acerca
 	if en_contacto:
 		acercamiento = Vector2.ZERO
-	#El que esta tapado por otros frena: asi se reparten en vez de apilarse
+	#El que esta tapado por otros frena, asi se reparten en vez de apilarse
 	velocity = acercamiento * (1.0 - _solape) + separacion + _empuje
 	
 	#El retroceso se va frenando
@@ -144,61 +131,26 @@ func _physics_process(delta: float) -> void:
 	#Mueve al enemigo y procesa los choques
 	move_and_slide()
 	
-	#Limites mapa
+	#Limites mapa sin colision
 	position = Limites.limitar(position)
 	
 	#Ataque periodico mientras esta pegado al jugador
-	#Se carga siempre, tambien mientras persigue fuera de rango: asi el primer
-	#golpe sale en cuanto entra en contacto en vez de esperar 1.2 s
 	_tiempo_ataque = minf(_tiempo_ataque + delta, intervalo_ataque)
 	if en_rango_ataque and _tiempo_ataque >= intervalo_ataque:
 		_tiempo_ataque = 0.0
 		_atacar_jugador()
 	
-	# Animacion segun dirección
 	Animaciones.reproducir(animated_sprite, Animaciones.de_direccion(direccion))
 
 func _atacar_jugador() -> void:
 	if objetivo != null and objetivo.has_method("recibir_dano"):
 		objetivo.recibir_dano(dano, global_position)
 
-#Los enemigos agrandados se detienen cuando el borde de su dibujo toca el del jugador
-func _distancia_contacto(direccion: Vector2) -> float:
-	#Los normales mantienen la distancia fija de siempre
-	if _escala == Vector2.ONE:
-		return distancia_contacto
-	
-	var medio := _medio_visible(animated_sprite.animation)
-	if medio == Vector2.ZERO:
-		return distancia_contacto
-	
-	#Distancia al borde de cada rectangulo (el del enemigo y el del jugador) en esa direccion
-	var dx := maxf(absf(direccion.x), 0.001)
-	var dy := maxf(absf(direccion.y), 0.001)
-	var borde_enemigo := minf(medio.x / dx, medio.y / dy)
-	var borde_jugador := minf(MEDIO_JUGADOR.x / dx, MEDIO_JUGADOR.y / dy)
-	return borde_enemigo + borde_jugador - PENETRACION
-
-#Mitad del dibujo ya escalado, sin contar el relleno transparente del PNG
-func _medio_visible(anim: StringName) -> Vector2:
-	if _medios_visibles.has(anim):
-		return _medios_visibles[anim]
-	
-	var mitad := Vector2.ZERO
-	var frames := animated_sprite.sprite_frames
-	if frames != null and frames.has_animation(anim):
-		var textura := frames.get_frame_texture(anim, 0)
-		if textura != null:
-			mitad = textura.get_image().get_used_rect().size * 0.5 * animated_sprite.scale * scale
-	
-	_medios_visibles[anim] = mitad
-	return mitad
-
-#Cache compartido: la lista de enemigos cambia poco y get_nodes_in_group aloca cada vez
+#Guarda en cache la lista de enemigos para no generarla constantemente
 static var _cache_frame_enemigos := -1
 static var _cache_lista_enemigos: Array = []
 
-#Devuelve la lista de enemigos cacheada por frame de fisica
+#Devuelve la lista de enemigos
 static func lista_enemigos_cached(arbol: SceneTree) -> Array:
 	var frame := Engine.get_physics_frames()
 	if frame != _cache_frame_enemigos:
@@ -206,7 +158,7 @@ static func lista_enemigos_cached(arbol: SceneTree) -> Array:
 		_cache_lista_enemigos = arbol.get_nodes_in_group("enemigos")
 	return _cache_lista_enemigos
 
-#Empuje para apartarse de los otros enemigos (ya no colisionan entre ellos)
+#Empuje para apartarse de los otros enemigos
 func _separacion() -> Vector2:
 	var empuje := Vector2.ZERO
 	_solape = 0.0
@@ -215,10 +167,8 @@ func _separacion() -> Vector2:
 		if otro == null or otro == self:
 			continue
 		
-		#Cuerpo de cada uno segun su escala: el boss ocupa mucho mas que un virus
 		var contacto := RADIO_SEPARACION * (scale.x + otro.scale.x)
 		var diferencia := global_position - otro.global_position
-		#Comparacion al cuadrado para evitar sqrt en el caso comun (lejos)
 		var dist_sq := diferencia.length_squared()
 		if dist_sq >= contacto * contacto:
 			continue
@@ -229,10 +179,9 @@ func _separacion() -> Vector2:
 			continue
 		_solape = maxf(_solape, solape / contacto)
 		
-		#El mas pequeño se aparta mas y el grande casi no se mueve
+		#El mas pequeño se aparta mas y el grande menos
 		var peso := otro.scale.x / (scale.x + otro.scale.x)
 		if distancia < 0.001:
-			#Mismo punto: apartarse en una direccion cualquiera
 			diferencia = Vector2.RIGHT.rotated(randf() * TAU)
 			distancia = 0.001
 		
