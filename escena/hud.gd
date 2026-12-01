@@ -20,8 +20,6 @@ extends CanvasLayer
 #Duracion del nivel en segundos. El temporizador empieza aqui y cuenta hacia atras
 @export var duracion_nivel := 300.0
 
-signal tiempo_cumplido
-
 var _jugador: Node = null
 var _terminado := false
 var _tiempo: float = 0.0
@@ -95,7 +93,6 @@ func _process(delta: float) -> void:
 	_actualizar_indicador_boost()
 	if not _evento_disparado and _tiempo <= 0.0:
 		_evento_disparado = true
-		tiempo_cumplido.emit()
 		_on_tiempo_cumplido()
 
 #Se acabo el tiempo: congela el juego y muestra el cartel de nivel completado
@@ -164,19 +161,16 @@ func _conectar_progresion() -> void:
 		_jugador.subio_nivel.connect(_on_subio_nivel)
 
 func _actualizar_nivel() -> void:
-	var nivel_actual := Progresion.nivel()
-	var en_nivel := Progresion.xp_en_nivel()
 	var siguiente := Progresion.xp_para_siguiente()
 	
 	if siguiente <= 0.0:
 		#Nivel maximo: barra llena
 		barra_xp.max_value = 1.0
 		barra_xp.value = 1.0
-		nivel_label.text = "NIVEL %d · MÁXIMO" % nivel_actual
 	else:
 		barra_xp.max_value = siguiente
-		barra_xp.value = clampf(en_nivel, 0.0, siguiente)
-		nivel_label.text = "NIVEL %d · %d/%d XP" % [nivel_actual, int(en_nivel), int(siguiente)]
+		barra_xp.value = clampf(Progresion.xp_en_nivel(), 0.0, siguiente)
+	nivel_label.text = Progresion.texto_nivel()
 
 func _on_experiencia_cambiada(_xp: float, _siguiente: float) -> void:
 	_actualizar_nivel()

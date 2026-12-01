@@ -3,11 +3,12 @@ extends RefCounted
 
 #Guardado/carga de la partida en un archivo local JSON
 
+#Carpeta de guardado dentro del proyecto, compartida con Progresion
+const CARPETA := "res://savegames"
 const NOMBRE_ARCHIVO := "partida.save"
 
 static func _carpeta() -> String:
-	#Se usa user:// para no mezclar datos de usuario con el proyecto ni con el ejecutable
-	return "user://savegames"
+	return CARPETA
 
 static func _ruta() -> String:
 	return _carpeta().path_join(NOMBRE_ARCHIVO)
@@ -29,7 +30,6 @@ static func guardar(jugador: Node, generador: Node, contenedor: Node, extras := 
 	_asegurar_carpeta()
 
 	var datos := {}
-	datos["version"] = 1
 	for clave in extras:
 		datos[clave] = extras[clave]
 

@@ -4,7 +4,6 @@ extends RefCounted
 #Progresion permanente del jugador experiencia y nivel. Archivo propio
 
 const NOMBRE_ARCHIVO := "perfil.save"
-const VERSION := 1
 
 #Curva para pasar de nivel
 const XP_BASE := 100.0
@@ -16,7 +15,7 @@ static var _xp_total := 0.0
 static var _cargado := false
 
 static func _carpeta() -> String:
-	return "user://savegames"
+	return Guardado.CARPETA
 
 static func _ruta() -> String:
 	return _carpeta().path_join(NOMBRE_ARCHIVO)
@@ -32,11 +31,6 @@ static func _asegurar_carpeta() -> void:
 #Coste de xp para pasar al siguiente nivel
 static func xp_nivel(nivel: int) -> float:
 	return XP_BASE * pow(CRECIMIENTO, maxi(nivel, 1) - 1)
-
-#XP total acumulada, se guarda en perfil.save
-static func xp_total() -> float:
-	_cargar_si_hace_falta()
-	return _xp_total
 
 #El nivel se deriva de la XP total
 static func nivel() -> int:
@@ -61,6 +55,14 @@ static func xp_para_siguiente() -> float:
 		return 0.0
 	return xp_nivel(nivel_actual)
 
+#Texto de nivel/XP compartido por el HUD, la pausa y el titulo
+static func texto_nivel() -> String:
+	var nivel_actual := nivel()
+	var siguiente := xp_para_siguiente()
+	if siguiente <= 0.0:
+		return "NIVEL %d · MÁXIMO" % nivel_actual
+	return "NIVEL %d · %d/%d XP" % [nivel_actual, int(xp_en_nivel()), int(siguiente)]
+
 #Suma XP, guarda en disco y devuelve el estado nuevo
 static func agregar_xp(cantidad: float) -> Dictionary:
 	_cargar_si_hace_falta()
@@ -81,7 +83,6 @@ static func guardar() -> bool:
 	if archivo == null:
 		return false
 	archivo.store_string(JSON.stringify({
-		"version": VERSION,
 		"xp_total": _xp_total,
 	}))
 	archivo.close()

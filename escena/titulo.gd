@@ -12,9 +12,6 @@ var _tween: Tween = null
 var _cerrando := false
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	layer = 20
-
 	if Guardado.esta_completado():
 		visible = false
 		queue_free()
@@ -22,7 +19,7 @@ func _ready() -> void:
 
 	etiqueta.pivot_offset = etiqueta.get_minimum_size() * 0.5
 
-	progreso.text = _texto_progreso()
+	progreso.text = Progresion.texto_nivel()
 
 	get_tree().paused = true
 

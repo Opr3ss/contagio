@@ -8,7 +8,7 @@ extends CanvasLayer
 
 func _ready() -> void:
 	visible = false
-	btn_reanudar.pressed.connect(_on_reanudar_pressed)
+	btn_reanudar.pressed.connect(_reanudar)
 	btn_reiniciar.pressed.connect(_on_reiniciar_pressed)
 	btn_guardar_salir.pressed.connect(_on_guardar_salir_pressed)
 
@@ -37,21 +37,11 @@ func _pausar() -> void:
 
 #Progresión permanente: nivel y experiencia
 func _actualizar_nivel() -> void:
-	var nivel_actual := Progresion.nivel()
-	var siguiente := Progresion.xp_para_siguiente()
-	if siguiente <= 0.0:
-		nivel_label.text = "NIVEL %d · MÁXIMO" % nivel_actual
-	else:
-		nivel_label.text = "NIVEL %d · %d/%d XP" % [
-			nivel_actual, int(Progresion.xp_en_nivel()), int(siguiente)
-		]
+	nivel_label.text = Progresion.texto_nivel()
 
 func _reanudar() -> void:
 	visible = false
 	get_tree().paused = false
-
-func _on_reanudar_pressed() -> void:
-	_reanudar()
 
 func _on_reiniciar_pressed() -> void:
 	Guardado.borrar()

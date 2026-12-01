@@ -49,8 +49,6 @@ const VELOCIDAD = 200.0
 #Detecta enemigos en contacto (no bloquean el movimiento)
 @onready var detector_enemigos: Area2D = $DetectorEnemigos
 
-@onready var camara: Camera2D = $Camera2D
-
 @onready var vida: Vida = $Vida
 @onready var golpe: Area2D = $Golpe
 @onready var temporizador_disparo: Timer = $TemporizadorDisparo
@@ -81,7 +79,7 @@ func _ready() -> void:
 	#Progresion permanente: el nivel se lee del perfil al arrancar
 	_nivel = Progresion.nivel()
 	#Los limites viven en Limites, no en la escena
-	Limites.aplicar_limites_camara(camara)
+	Limites.aplicar_limites_camara($Camera2D as Camera2D)
 	detector_enemigos.body_entered.connect(_on_detector_enemigos_body_entered)
 	detector_enemigos.body_exited.connect(_on_detector_enemigos_body_exited)
 	golpe.body_entered.connect(_on_golpe_body_entered)
@@ -222,16 +220,7 @@ func agregar_experiencia(cantidad: int) -> void:
 	
 	experiencia_cambiada.emit(float(info["xp"]), float(info["siguiente"]))
 
-#Lo consulta el HUD
-func info_nivel() -> Dictionary:
-	var nivel_actual := _nivel if _nivel > 0 else Progresion.nivel()
-	return {
-		"nivel": nivel_actual,
-		"xp": Progresion.xp_en_nivel(),
-		"siguiente": Progresion.xp_para_siguiente(),
-	}
-
-func recibir_dano(cantidad := 1, _desde := Vector2.ZERO) -> bool:
+func recibir_dano(cantidad := 1) -> bool:
 	if not vida.recibir(cantidad):
 		return false
 	

@@ -38,7 +38,7 @@ var _empuje := Vector2.ZERO
 func _ready() -> void:
 	add_to_group("enemigos")
 	_buscar_objetivo()
-	vida.cambio.connect(_on_vida_cambio)
+	vida.cambio.connect(barra.actualizar)
 	vida.murio.connect(_morir)
 	_tiempo_ataque = intervalo_ataque
 
@@ -64,9 +64,6 @@ func _buscar_objetivo() -> void:
 func centro_colision() -> Vector2:
 	var forma := get_node_or_null("CollisionShape2D") as Node2D
 	return forma.global_position if forma != null else global_position
-
-func _on_vida_cambio(actual: int, maximo: int) -> void:
-	barra.actualizar(actual, maximo)
 
 #Enemigo recibe golpe: resta vida, retroceso y parpadeo rojo
 func recibir_dano(cantidad := 1, desde := Vector2.ZERO) -> bool:
@@ -144,7 +141,7 @@ func _physics_process(delta: float) -> void:
 
 func _atacar_jugador() -> void:
 	if objetivo != null and objetivo.has_method("recibir_dano"):
-		objetivo.recibir_dano(dano, global_position)
+		objetivo.recibir_dano(dano)
 
 #Guarda en cache la lista de enemigos para no generarla constantemente
 static var _cache_frame_enemigos := -1
