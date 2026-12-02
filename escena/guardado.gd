@@ -2,9 +2,7 @@ class_name Guardado
 extends RefCounted
 
 #Guardado/carga de la partida en un archivo local JSON
-
-#Carpeta de guardado dentro del proyecto, compartida con Progresion
-const CARPETA := "res://savegames"
+const CARPETA := "user://savegames"
 const NOMBRE_ARCHIVO := "partida.save"
 
 static func _carpeta() -> String:
