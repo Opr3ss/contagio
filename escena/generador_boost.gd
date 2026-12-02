@@ -72,7 +72,7 @@ func _crear_boost(tipo := -1) -> void:
 		push_error("La escena de boost no usa boost.gd")
 		return
 	
-	boost.tipo = _elegir_tipo() if tipo < 0 else tipo
+	boost.tipo = (_elegir_tipo() if tipo < 0 else tipo) as Boost.Tipo
 	boost.duracion = duracion
 	boost.curacion = curacion
 	boost.position = punto

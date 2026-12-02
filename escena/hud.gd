@@ -110,6 +110,7 @@ func _on_tiempo_cumplido() -> void:
 
 func _actualizar_temporizador() -> void:
 	var total := int(ceil(_tiempo))
+	@warning_ignore("integer_division")
 	var minutos := total / 60
 	var segundos := total % 60
 	temporizador.text = "%02d:%02d" % [minutos, segundos]

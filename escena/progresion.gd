@@ -29,8 +29,8 @@ static func _asegurar_carpeta() -> void:
 		DirAccess.make_dir_recursive_absolute(carpeta)
 
 #Coste de xp para pasar al siguiente nivel
-static func xp_nivel(nivel: int) -> float:
-	return XP_BASE * pow(CRECIMIENTO, maxi(nivel, 1) - 1)
+static func xp_nivel(nivel_objetivo: int) -> float:
+	return XP_BASE * pow(CRECIMIENTO, maxi(nivel_objetivo, 1) - 1)
 
 #El nivel se deriva de la XP total
 static func nivel() -> int:
