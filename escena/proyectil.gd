@@ -15,7 +15,6 @@ var _usado := false
 var _consulta: PhysicsShapeQueryParameters2D
 
 func _ready() -> void:
-	add_to_group("proyectiles")
 	body_entered.connect(_on_body_entered)
 	_vida_restante = duracion
 

@@ -19,7 +19,7 @@ extends Node
 @export var reduccion_por_minuto := 0.35
 
 @export_group("Boss")
-@export var retrasos_boss: Array[float] = [60.0, 120.0]
+@export var tiempos_boss: Array[float] = [60.0, 180.0]	#Segundos de juego a los que sale cada boss
 @export var escala_boss := Vector2(6, 6)
 @export var vida_boss := 600
 @export var dano_boss := 20
@@ -32,30 +32,48 @@ const RADIO_APARICION := 12.0
 const ANGULOS_ALTERNATIVOS: Array[float] = [0.0, PI]
 
 @onready var temporizador_enemigos: Timer = $TemporizadorEnemigos
-@onready var temporizador_boss: Timer = $TemporizadorBoss
 @onready var contenedor: Node2D = _buscar_contenedor()
 
 var _jugador: Node2D = null
 
 var _consulta_aparicion: PhysicsShapeQueryParameters2D
 
-var tiempo_inicio := 0
+#Tiempo de juego transcurrido, no cuenta las pausas
+var tiempo_juego := 0.0
 
 #Bosses ya generados, se guarda en la partida para no repetirlos al cargar
 var indice_boss := 0
 
 func _ready() -> void:
-	tiempo_inicio = Time.get_ticks_msec()
 	_crear_consulta_aparicion()
 	temporizador_enemigos.timeout.connect(_on_temporizador_enemigos_timeout)
-	temporizador_boss.timeout.connect(_on_temporizador_boss_timeout)
 	temporizador_enemigos.start(intervalo_inicial)
-	_programar_boss()
 
 	#Si hay partida guardada, restaurarla
 	if Guardado.existe():
 		var jugador := get_tree().get_first_node_in_group("jugador")
 		Guardado.cargar(jugador, self, contenedor)
+
+func _process(delta: float) -> void:
+	tiempo_juego += delta
+	_comprobar_boss()
+
+#Bosses a tiempos fijos de juego
+func _comprobar_boss() -> void:
+	if sprite_boss == null or indice_boss >= tiempos_boss.size():
+		return
+	if escena_enemigo == null or contenedor == null:
+		return
+	if tiempo_juego < tiempos_boss[indice_boss]:
+		return
+	if _crear_enemigo(sprite_boss, escala_boss, vida_boss, dano_boss):
+		indice_boss += 1
+
+#Vuelve a calcular el boss pendiente (lo usa Guardado)
+func recalcular_boss() -> void:
+	indice_boss = 0
+	while indice_boss < tiempos_boss.size() and tiempo_juego >= tiempos_boss[indice_boss]:
+		indice_boss += 1
 
 func _buscar_contenedor() -> Node2D:
 	if contenedor_ruta.is_empty():
@@ -84,30 +102,11 @@ func _on_temporizador_enemigos_timeout() -> void:
 	#Cada vez mas seguido
 	temporizador_enemigos.start(intervalo_actual())
 
-func _on_temporizador_boss_timeout() -> void:
-	if sprite_boss != null:
-		_crear_enemigo(sprite_boss, escala_boss, vida_boss, dano_boss)
-	indice_boss += 1
-	_programar_boss()
-
-#Programa el siguiente boss pendiente; si ya no quedan, deja el timer parado
-func _programar_boss() -> void:
-	if indice_boss >= retrasos_boss.size():
-		temporizador_boss.stop()
-		return
-	temporizador_boss.start(retrasos_boss[indice_boss])
-
-#Espera hasta el proximo boss; 0 si ya no queda ninguno (lo usa Guardado)
-func espera_siguiente_boss() -> float:
-	if indice_boss >= retrasos_boss.size():
-		return 0.0
-	return retrasos_boss[indice_boss]
-
 func intervalo_actual() -> float:
-	var minutos := (Time.get_ticks_msec() - tiempo_inicio) / 60000.0
+	var minutos := tiempo_juego / 60.0
 	return maxf(intervalo_inicial - reduccion_por_minuto * minutos, intervalo_minimo)
 
-#Elige un tipo al azar (el boss no) y devuelve su indice
+#Elige un tipo de enemigo al azar
 func _elegir_indice() -> int:
 	if tipos.is_empty():
 		return -1
@@ -133,23 +132,24 @@ func _vida_de(indice: int) -> int:
 func _dano_de(indice: int) -> int:
 	return danos[indice] if indice < danos.size() else 5
 
-func _crear_enemigo(frames: SpriteFrames, escala: Vector2, vida_maxima: int, dano: int) -> void:
+func _crear_enemigo(frames: SpriteFrames, escala: Vector2, vida_maxima: int, dano: int) -> bool:
 	if escena_enemigo == null or contenedor == null:
 		push_error("Generador sin 'escena_enemigo' o 'contenedor' asignado")
-		return
+		return false
 	
 	var punto := _punto_aparicion()
 	if punto == Vector2.INF:
-		return
+		return false
 	
 	var enemigo := escena_enemigo.instantiate() as Enemigo
 	if enemigo == null:
 		push_error("La escena de enemigo no usa enemigo.gd")
-		return
+		return false
 	
 	enemigo.position = punto
 	enemigo.configurar(frames, escala, vida_maxima, dano)
 	contenedor.add_child(enemigo, true)
+	return true
 
 #Punto fuera de la vista actual de la camara y libre de obstaculos
 func _punto_aparicion() -> Vector2:
@@ -161,15 +161,17 @@ func _punto_aparicion() -> Vector2:
 	var centro := vista.get_center()
 	var media := vista.size * 0.5 + Vector2.ONE * margen_fuera_pantalla
 	
+	#Buscador de punto de spawn
 	for _intento in 10:
 		var angulo := randf() * TAU
 		for desfase in ANGULOS_ALTERNATIVOS:
 			var punto := _punto_en_perimetro(centro, media, angulo + desfase)
 			
-			#Descartar los lados que caen fuera del mapa (jugador pegado a un borde)
+			#Descartar los lados que caen fuera del mapa
 			if not Limites.contiene(punto):
 				continue
 			
+			#Evita aparecer encima del jugador
 			if punto.distance_to(jugador.global_position) < distancia_minima:
 				continue
 			
@@ -178,7 +180,7 @@ func _punto_aparicion() -> Vector2:
 	
 	return Vector2.INF
 
-#Rectangulo del mundo que se ve ahora mismo
+#Rectangulo se ve en el momento para que el spawn sea fuera
 func _rect_vista() -> Rect2:
 	var vista := get_viewport()
 	var lienzo := vista.get_canvas_transform()
@@ -187,12 +189,13 @@ func _rect_vista() -> Rect2:
 	var centro := lienzo.affine_inverse() * (pantalla.position + pantalla.size * 0.5)
 	return Rect2(centro - tamano * 0.5, tamano)
 
-#Punto sobre el borde del rectangulo visible
+#Coordenada fuera de vision del spawn
 func _punto_en_perimetro(centro: Vector2, media: Vector2, angulo: float) -> Vector2:
 	var direccion := Vector2.from_angle(angulo)
 	var distancia_borde := 1.0 / maxf(absf(direccion.x) / media.x, absf(direccion.y) / media.y)
 	return centro + direccion * distancia_borde
 
+#comprueba que no haya obstáculo en el punto
 func _esta_libre(punto: Vector2) -> bool:
 	_consulta_aparicion.transform = Transform2D(0.0, punto)
 	var espacio := get_viewport().world_2d.direct_space_state

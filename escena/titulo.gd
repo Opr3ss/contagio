@@ -41,13 +41,6 @@ func _animar() -> void:
 	_tween.tween_property(progreso, "modulate:a", 1.0, 0.5)
 	_tween.tween_property(pista, "modulate:a", 1.0, 0.5)
 
-func _texto_progreso() -> String:
-	var nivel_actual := Progresion.nivel()
-	var siguiente := Progresion.xp_para_siguiente()
-	if siguiente <= 0.0:
-		return "NIVEL %d · MÁXIMO" % nivel_actual
-	return "NIVEL %d · %d/%d XP" % [nivel_actual, int(Progresion.xp_en_nivel()), int(siguiente)]
-
 func _unhandled_input(event: InputEvent) -> void:
 	if _cerrando:
 		return
@@ -84,7 +77,7 @@ func _finalizar() -> void:
 	get_tree().paused = false
 
 	var generador := get_parent().get_node_or_null("Nivel1/Generador")
-	if generador != null and "tiempo_inicio" in generador:
-		generador.tiempo_inicio = Time.get_ticks_msec()
+	if generador != null and "tiempo_juego" in generador:
+		generador.tiempo_juego = 0.0
 
 	queue_free()

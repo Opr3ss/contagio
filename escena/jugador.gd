@@ -7,88 +7,79 @@ signal experiencia_cambiada(xp: float, siguiente: float)
 
 const VELOCIDAD = 200.0
 
-#Al tocar un enemigo el jugador se mueve mas lento
+#Ralentización al ser golpeado
 @export var factor_ralentizacion := 0.8
 
-#Ataque melee
+#Ataque cuerpo a cuerpo
 @export var dano_melee := 25
 @export var cooldown_melee := 0.5
 @export var alcance_melee := 22.0
 
-#Jeringa automatica
+#Proyectil automático
 @export var escena_proyectil: PackedScene
-@export var intervalo_disparo := 1.5
+@export var tiempo_disparo_base := 1.5
 @export var alcance_disparo := 320.0
 @export var dano_proyectil := 20
 @export var velocidad_proyectil := 420.0
 
-#Cinematica de muerte
+#Animación muerte
 @export var duracion_muerte := 1.5
-#La pose de muerte se reproduce a camara lenta: dura el triple
 @export var pausa_antes_gameover := 1.8
 @export var velocidad_muerte := 0.33
 @export var color_muerte := Color(0.35, 0.35, 0.35)
 
-#Multiplicadores de los boosts temporales
+#Multiplicadores de los boosts
 @export_group("Boosts")
 @export var multiplicador_dano_boost := 2.0
-#El intervalo de disparo se multiplica por este factor (menos = dispara mas rapido)
-@export var factor_cadencia_boost := 0.5
+@export var factor_tiempo_disparo_boost := 0.5
 @export var multiplicador_velocidad_boost := 1.35
 
-#Progresion permanente: se aplica encima de los valores base, que no se tocan
+#Progresion permanente en stats
 @export_group("Progresion")
 @export var incremento_dano_por_nivel := 0.04
-@export var reduccion_cadencia_por_nivel := 0.025
-#Suelo del multiplicador de cadencia (0.6 = como mucho dispara 1.6x mas rapido)
-@export var cadencia_minima := 0.6
+@export var reduccion_tiempo_disparo_por_nivel := 0.025
+@export var factor_tiempo_disparo_minimo := 0.6		#Tope de velocidad de disparo
 
 #Referencia al nodo de la animación
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 
-#Detecta enemigos en contacto (no bloquean el movimiento)
+#Detecta enemigos en contacto
 @onready var detector_enemigos: Area2D = $DetectorEnemigos
 
 @onready var vida: Vida = $Vida
 @onready var golpe: Area2D = $Golpe
 @onready var temporizador_disparo: Timer = $TemporizadorDisparo
 
-#Enemigos que estan tocando el detector
 var enemigos_en_contacto := 0
 
-#Ultima direccion de movimiento (para el melee y la jeringa)
+#Ultima direccion de movimiento (para los ataques)
 var _ultima_direccion := Vector2.DOWN
 var _puede_atacar := true
-#True mientras se reproduce la pose de golpe melee
 var _atacando := false
-#Enemigos ya golpeados en el swing actual (evita dobles golpes)
 var _enemigos_golpeados: Array[Enemigo] = []
 
-#Boost activo (-1 = ninguno) y tiempo que le queda
+#Boost activo y tiempo
 var _boost_tipo := -1
 var _boost_restante := 0.0
 
 #Nivel permanente (se lee de Progresion al arrancar)
 var _nivel := 1
 
-#Parpadeo al recibir daño: se reutiliza para que varios golpes seguidos no
-#creen tweens compitiendo por el mismo canal de alpha
+#Parpadeo al recibir daño
 var _tween_parpadeo: Tween = null
 
 func _ready() -> void:
-	#Progresion permanente: el nivel se lee del perfil al arrancar
 	_nivel = Progresion.nivel()
-	#Los limites viven en Limites, no en la escena
 	Limites.aplicar_limites_camara($Camera2D as Camera2D)
 	detector_enemigos.body_entered.connect(_on_detector_enemigos_body_entered)
 	detector_enemigos.body_exited.connect(_on_detector_enemigos_body_exited)
 	golpe.body_entered.connect(_on_golpe_body_entered)
 	temporizador_disparo.timeout.connect(_disparar)
-	_refrescar_intervalo_disparo()
+	_refrescar_tiempo_disparo()
 	vida.murio.connect(_on_vida_murio)
 	animated_sprite.animation_finished.connect(_on_animacion_terminada)
 	
-	#Cono de golpe de 90 grados hacia donde mira el jugador
+	#Golpe melee segun dirección
 	var radio_golpe := alcance_melee + 8.0
 	var forma_golpe := ConvexPolygonShape2D.new()
 	var puntos := PackedVector2Array()
@@ -98,16 +89,16 @@ func _ready() -> void:
 	forma_golpe.points = puntos
 	($Golpe.get_node("CollisionShape2D") as CollisionShape2D).shape = forma_golpe
 	
-	#Efecto visual de slash (procedural, sin asset externo)
-	var slash := Line2D.new()
-	slash.name = "Slash"
-	slash.width = 6.0
-	slash.default_color = Color(1.0, 0.95, 0.6, 0.9)
-	slash.visible = false
+	#Efecto visual del golpe
+	var melee := Line2D.new()
+	melee.name = "Melee"
+	melee.width = 6.0
+	melee.default_color = Color(1.0, 0.95, 0.6, 0.9)
+	melee.visible = false
 	for i in range(8):
 		var a := deg_to_rad(-45.0 + 90.0 * float(i) / 7.0)
-		slash.add_point(Vector2(cos(a), sin(a)) * 24.0)
-	add_child(slash)
+		melee.add_point(Vector2(cos(a), sin(a)) * 24.0)
+	add_child(melee)
 
 func _on_detector_enemigos_body_entered(_body: Node2D) -> void:
 	enemigos_en_contacto += 1
@@ -129,8 +120,8 @@ func _physics_process(delta: float) -> void:
 	if enemigos_en_contacto > 0:
 		velocidad_actual *= factor_ralentizacion
 	
+	#Arreglo velocidad en desplazamiento diagonal
 	if entrada != Vector2.ZERO:
-		#Normalizado para que no aumente la velocidad en diagonal
 		velocity = entrada.normalized() * velocidad_actual
 		_ultima_direccion = entrada.normalized()
 	else:
@@ -140,27 +131,24 @@ func _physics_process(delta: float) -> void:
 	#Mueve al personaje y procesa los choques
 	move_and_slide()
 	
-	#Limites mapa
 	position = Limites.limitar(position)
 	
-	#Animacion segun la entrada (no la velocidad, para que no parpadee contra las paredes)
-	#Durante el golpe melee se mantiene la pose de ataque
 	if not _atacando:
 		Animaciones.reproducir(animated_sprite, Animaciones.de_direccion(entrada, true))
 	
 	if Input.is_action_just_pressed("atacar"):
 		_atacar()
 
-#--- Boosts temporales ---
+#Boosts temporales
 
-#Un solo boost a la vez: el nuevo sustituye al anterior; el mismo refresca el tiempo
+#Un solo boost a la vez, el nuevo sustituye al anterior, el mismo refresca el tiempo
 func aplicar_boost(tipo: int, duracion: float) -> void:
 	if _boost_tipo != tipo:
 		_quitar_boost()
 	_boost_tipo = tipo
 	_boost_restante = duracion
 	if tipo == Boost.Tipo.CADENCIA:
-		_refrescar_intervalo_disparo()
+		_refrescar_tiempo_disparo()
 
 func _quitar_boost() -> void:
 	if _boost_tipo < 0:
@@ -169,7 +157,7 @@ func _quitar_boost() -> void:
 	_boost_tipo = -1
 	_boost_restante = 0.0
 	if era_cadencia:
-		_refrescar_intervalo_disparo()
+		_refrescar_tiempo_disparo()
 
 func _actualizar_boost(delta: float) -> void:
 	if _boost_tipo < 0:
@@ -178,35 +166,33 @@ func _actualizar_boost(delta: float) -> void:
 	if _boost_restante <= 0.0:
 		_quitar_boost()
 
-func _refrescar_intervalo_disparo() -> void:
-	var factor_boost := factor_cadencia_boost if _boost_tipo == Boost.Tipo.CADENCIA else 1.0
-	temporizador_disparo.wait_time = intervalo_disparo * factor_boost * _factor_cadencia_nivel()
+func _refrescar_tiempo_disparo() -> void:
+	var factor_tiempo_boost := factor_tiempo_disparo_boost if _boost_tipo == Boost.Tipo.CADENCIA else 1.0
+	temporizador_disparo.wait_time = tiempo_disparo_base * factor_tiempo_boost * _factor_tiempo_disparo_nivel()
 	temporizador_disparo.start()
 
 func _factor_velocidad() -> float:
 	return multiplicador_velocidad_boost if _boost_tipo == Boost.Tipo.VELOCIDAD else 1.0
 
+func info_boost() -> Dictionary:
+	if _boost_tipo < 0:
+		return {}
+	return {"tipo": _boost_tipo, "restante": _boost_restante}
+	
 #Multiplicadores permanentes por nivel
 func _factor_dano_nivel() -> float:
 	return 1.0 + incremento_dano_por_nivel * float(_nivel - 1)
 
-func _factor_cadencia_nivel() -> float:
-	return maxf(1.0 - reduccion_cadencia_por_nivel * float(_nivel - 1), cadencia_minima)
+func _factor_tiempo_disparo_nivel() -> float:
+	return maxf(1.0 - reduccion_tiempo_disparo_por_nivel * float(_nivel - 1), factor_tiempo_disparo_minimo)
 
 func _factor_dano() -> float:
 	var factor_boost := multiplicador_dano_boost if _boost_tipo == Boost.Tipo.DANO else 1.0
 	return factor_boost * _factor_dano_nivel()
 
-#Lo consulta el HUD; devuelve {} si no hay boost activo
-func info_boost() -> Dictionary:
-	if _boost_tipo < 0:
-		return {}
-	return {"tipo": _boost_tipo, "restante": _boost_restante}
+#Progresion permanente
 
-#--- Progresion permanente ---
-
-#La llama el enemigo al morir (Enemigo._morir). La XP vive en Progresion,
-#fuera de partida.save, asi que no se pierde al morir ni al reiniciar
+#La llama el enemigo al morir
 func agregar_experiencia(cantidad: int) -> void:
 	if cantidad <= 0:
 		return
@@ -214,17 +200,16 @@ func agregar_experiencia(cantidad: int) -> void:
 	var info := Progresion.agregar_xp(float(cantidad))
 	if int(info["nivel"]) > _nivel:
 		_nivel = int(info["nivel"])
-		#El nuevo multiplicador de cadencia se aplica al temporizador en curso
-		_refrescar_intervalo_disparo()
+		_refrescar_tiempo_disparo()
 		subio_nivel.emit(_nivel)
 	
 	experiencia_cambiada.emit(float(info["xp"]), float(info["siguiente"]))
 
+#Al ser dañado
 func recibir_dano(cantidad := 1) -> bool:
 	if not vida.recibir(cantidad):
 		return false
-	
-	#Al morir ya hay otro tween para el fade
+
 	if vida.esta_vivo():
 		_parpadear()
 	
@@ -259,26 +244,26 @@ func _atacar() -> void:
 	for body in golpe.get_overlapping_bodies():
 		_on_golpe_body_entered(body)
 	
-	#Pose de golpe melee: dura todo el cooldown
+	#Pose de golpe melee
 	animated_sprite.speed_scale = 1.0 / cooldown_melee
 	animated_sprite.play(Animaciones.de_direccion_ataque(_ultima_direccion, true))
 	
-	#Efecto visual de slash
-	if has_node("Slash"):
-		var slash := $Slash as Node2D
-		slash.visible = true
-		slash.rotation = _ultima_direccion.angle()
-		slash.scale = Vector2.ONE
-		slash.modulate.a = 1.0
-		var tween_slash := create_tween()
-		tween_slash.tween_property(slash, "scale", Vector2(1.3, 1.3), 0.15)
-		tween_slash.parallel().tween_property(slash, "modulate:a", 0.0, 0.15)
-		tween_slash.tween_callback(func():
-			slash.visible = false
-			slash.scale = Vector2.ONE
+	#Efecto visual de melee
+	if has_node("Melee"):
+		var melee := $Melee as Node2D
+		melee.visible = true
+		melee.rotation = _ultima_direccion.angle()
+		melee.scale = Vector2.ONE
+		melee.modulate.a = 1.0
+		var tween_melee := create_tween()
+		tween_melee.tween_property(melee, "scale", Vector2(1.3, 1.3), 0.15)
+		tween_melee.parallel().tween_property(melee, "modulate:a", 0.0, 0.15)
+		tween_melee.tween_callback(func():
+			melee.visible = false
+			melee.scale = Vector2.ONE
 		)
 	
-	#Golpe visual corto (squash)
+	#Golpe visual corto
 	var tween := create_tween()
 	tween.tween_property(animated_sprite, "scale", Vector2(1.12, 0.92), 0.06)
 	tween.tween_property(animated_sprite, "scale", Vector2.ONE, 0.1)
@@ -304,11 +289,9 @@ func _disparar() -> void:
 	var proyectil := escena_proyectil.instantiate()
 	get_parent().add_child(proyectil)
 	proyectil.configurar(direccion, int(round(dano_proyectil * _factor_dano())), velocidad_proyectil)
-	#Nace cerca del jugador: si naciera mas alla del enemigo pegado (18 px) la
-	#jeringa aparecia detras de el y lo atravesaba sin tocarlo
 	proyectil.global_position = global_position + direccion * 6.0
 
-#Apunta al enemigo mas cercano dentro del alcance; si no hay, hacia donde mira
+#Apunta al enemigo mas cercano, si no hay, hacia donde mira
 func _direccion_disparo() -> Vector2:
 	var mejor_centro := Vector2.ZERO
 	var mejor_distancia := alcance_disparo
@@ -319,7 +302,7 @@ func _direccion_disparo() -> Vector2:
 		if enemigo == null or enemigo.vida == null or not enemigo.vida.esta_vivo():
 			continue
 		
-		#Se apunta al centro del hitbox, no al origen del sprite (esta desplazado)
+		#Se apunta al centro de la hitbox
 		var centro := enemigo.centro_colision()
 		var distancia := global_position.distance_to(centro)
 		if distancia < mejor_distancia:
@@ -332,11 +315,13 @@ func _direccion_disparo() -> Vector2:
 	
 	return _ultima_direccion
 
+#Fin pose de ataque
 func _on_animacion_terminada() -> void:
 	if String(animated_sprite.animation).begins_with("ataque_"):
 		_atacando = false
 		animated_sprite.speed_scale = 1.0
 
+#Al morir
 func _on_vida_murio() -> void:
 	Guardado.borrar()
 	_quitar_boost()
@@ -353,15 +338,9 @@ func _on_vida_murio() -> void:
 	_iniciar_secuencia_muerte()
 
 func _iniciar_secuencia_muerte() -> void:
-	#Los generadores los para la pausa del Game Over: aqui solo se limpia lo que vuela
 	var nivel := get_node_or_null("../..") as Node2D
 	
-	for proyectil in get_tree().get_nodes_in_group("proyectiles"):
-		if is_instance_valid(proyectil):
-			proyectil.queue_free()
-	
-	#Recolecta todo lo visible excepto el jugador (sin contenedores, para que
-	#cada objeto se encoja en su sitio)
+	#Todo desaparece excepto el jugador
 	var objetivos: Array[Node] = []
 	if nivel != null:
 		var mapa := nivel.get_node_or_null("Mapa")
@@ -380,12 +359,11 @@ func _iniciar_secuencia_muerte() -> void:
 				if not is_instance_valid(hijo) or hijo == self:
 					continue
 				objetivos.append(hijo)
-				#La barra de vida es top_level: no se escala con el enemigo
 				for sub in hijo.get_children():
 					if sub is BarraVida and is_instance_valid(sub):
 						objetivos.append(sub)
 	
-	#Tween paralelo: gris + encoger hasta desaparecer
+	#Todos los elementos se van apagando excepto el jugador
 	var tween := create_tween()
 	tween.set_parallel(true)
 	for obj in objetivos:
@@ -398,7 +376,7 @@ func _iniciar_secuencia_muerte() -> void:
 	
 	await tween.finished
 	
-	#Pose de muerte cuando ya esta solo (a camara lenta)
+	#Pose de muerte
 	animated_sprite.speed_scale = velocidad_muerte
 	animated_sprite.play(Animaciones.animacion_muerte(_ultima_direccion, true))
 	

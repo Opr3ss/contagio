@@ -134,8 +134,6 @@ sprite_boss = ExtResource("13_boss")
 
 [node name="TemporizadorEnemigos" type="Timer" parent="Nivel1/Generador" unique_id=692402297]
 
-[node name="TemporizadorBoss" type="Timer" parent="Nivel1/Generador" unique_id=1424613990]
-
 [node name="GeneradorBoost" type="Node" parent="Nivel1" unique_id=1997544974]
 script = ExtResource("19_gboost")
 escena_boost = ExtResource("18_boost")

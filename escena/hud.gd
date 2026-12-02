@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-#Barra de vida grande abajo y pantalla de Game Over
+#Barra de vida y pantalla de muerte
 
 #Colores de la barra segun la vida restante
 @export var color_alto := Color(0.25, 0.85, 0.35)
@@ -17,7 +17,7 @@ extends CanvasLayer
 @onready var barra_xp: ProgressBar = $BarraXP
 @onready var nivel_label: Label = $NivelLabel
 
-#Duracion del nivel en segundos. El temporizador empieza aqui y cuenta hacia atras
+#Duración del nivel en segundos, contador hacia atrás
 @export var duracion_nivel := 300.0
 
 var _jugador: Node = null
@@ -25,6 +25,7 @@ var _terminado := false
 var _tiempo: float = 0.0
 var _evento_disparado := false
 
+#Arranque del HUD
 func _ready() -> void:
 	_jugador = get_tree().get_first_node_in_group("jugador")
 	game_over.visible = false
@@ -42,6 +43,7 @@ func _ready() -> void:
 	_actualizar_nivel()
 	_restaurar_guardado()
 
+#Cálculo vida y asigna color
 func _on_vida_cambio(actual: int, maximo: int) -> void:
 	barra.max_value = maximo
 	barra.value = actual
@@ -70,7 +72,7 @@ func _on_jugador_murio() -> void:
 	barra_xp.visible = false
 	nivel_label.visible = false
 
-	#Espera a que termine la cinemática de muerte del jugador
+	#Espera a que termine animación de muerte
 	if _jugador != null and _jugador.has_signal("secuencia_muerte_terminada"):
 		await _jugador.secuencia_muerte_terminada
 
@@ -95,7 +97,7 @@ func _process(delta: float) -> void:
 		_evento_disparado = true
 		_on_tiempo_cumplido()
 
-#Se acabo el tiempo: congela el juego y muestra el cartel de nivel completado
+#Se acabo el tiempo, congela el juego y muestra el cartel de nivel completado
 func _on_tiempo_cumplido() -> void:
 	_terminado = true
 	temporizador.visible = false
@@ -119,8 +121,6 @@ func datos_guardado() -> Dictionary:
 		"nivel_completado": nivel_completado.visible,
 	}
 
-#Si la partida guardada estaba en la pantalla de nivel completado, se vuelve
-#a mostrar esa pantalla con las mismas opciones al iniciar el juego
 func _restaurar_guardado() -> void:
 	var datos := Guardado.leer()
 	if datos.is_empty():
@@ -133,7 +133,7 @@ func _restaurar_guardado() -> void:
 	if bool(datos.get("nivel_completado", false)):
 		_on_tiempo_cumplido()
 
-#Indicador pequeno encima de la barra de vida con el boost activo
+#Indicador de boost activo
 func _actualizar_indicador_boost() -> void:
 	if _jugador == null or not is_instance_valid(_jugador) or not _jugador.has_method("info_boost"):
 		indicador_boost.visible = false
@@ -150,8 +150,7 @@ func _actualizar_indicador_boost() -> void:
 	indicador_boost.add_theme_color_override("font_color", Boost.COLORES.get(tipo, Color.WHITE))
 	indicador_boost.visible = true
 
-#--- Progresion permanente ---
-
+#Progresion permanente, XP
 func _conectar_progresion() -> void:
 	if _jugador == null:
 		return
@@ -164,7 +163,6 @@ func _actualizar_nivel() -> void:
 	var siguiente := Progresion.xp_para_siguiente()
 	
 	if siguiente <= 0.0:
-		#Nivel maximo: barra llena
 		barra_xp.max_value = 1.0
 		barra_xp.value = 1.0
 	else:
@@ -175,7 +173,7 @@ func _actualizar_nivel() -> void:
 func _on_experiencia_cambiada(_xp: float, _siguiente: float) -> void:
 	_actualizar_nivel()
 
-#Pulso del texto al subir de nivel
+#Efecto subir de nivel
 func _on_subio_nivel(_nivel_nuevo: int) -> void:
 	_actualizar_nivel()
 	nivel_label.pivot_offset = nivel_label.size * 0.5
@@ -185,6 +183,7 @@ func _on_subio_nivel(_nivel_nuevo: int) -> void:
 	tween.tween_property(nivel_label, "scale", Vector2.ONE, 0.35)
 	tween.parallel().tween_property(nivel_label, "modulate", Color.WHITE, 0.35)
 
+#Hace que funcionen las teclas en pantalla de muerte y Nivel completado
 func _unhandled_input(evento: InputEvent) -> void:
 	if get_viewport().is_input_handled():
 		return
@@ -207,8 +206,6 @@ func _input_game_over(evento: InputEvent) -> void:
 		get_tree().paused = false
 		get_tree().quit()
 
-#ESPACIO: reiniciar, ESC: guardar y salir.
-#ENTER no hace nada: "Siguiente nivel" es solo un indicador de lo que vendra
 func _input_nivel_completado(evento: InputEvent) -> void:
 	if evento.is_action_pressed("salir"):
 		get_viewport().set_input_as_handled()
@@ -226,8 +223,7 @@ func _input_nivel_completado(evento: InputEvent) -> void:
 		_reiniciar()
 
 func _reiniciar() -> void:
-	#Igual que en el menu de pausa: reiniciar descarta la partida guardada
-	Guardado.borrar()
+	Guardado.borrar()		#Reiniciar descarta la partida guardada
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 

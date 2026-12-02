@@ -23,7 +23,7 @@ static func _asegurar_carpeta() -> void:
 	if not DirAccess.dir_exists_absolute(carpeta):
 		DirAccess.make_dir_recursive_absolute(carpeta)
 
-#extras: datos que aporta quien guarda (cronometro, pantalla de nivel completado...)
+#Datos a guardar
 static func guardar(jugador: Node, generador: Node, contenedor: Node, extras := {}) -> bool:
 	_asegurar_carpeta()
 
@@ -31,15 +31,11 @@ static func guardar(jugador: Node, generador: Node, contenedor: Node, extras := 
 	for clave in extras:
 		datos[clave] = extras[clave]
 
-	#Tiempo y ritmo del spawner
+	#Tiempo
 	if generador != null:
-		var inicio: int = generador.tiempo_inicio
-		datos["tiempo_jugado"] = (Time.get_ticks_msec() - inicio) / 1000.0
+		datos["tiempo_jugado"] = generador.tiempo_juego
 		if generador.has_node("TemporizadorEnemigos"):
 			datos["timer_enemigos_left"] = generador.get_node("TemporizadorEnemigos").time_left
-		if generador.has_node("TemporizadorBoss"):
-			datos["timer_boss_left"] = generador.get_node("TemporizadorBoss").time_left
-		datos["boss_indice"] = generador.indice_boss
 
 	#Jugador
 	if jugador != null:
@@ -73,6 +69,7 @@ static func guardar(jugador: Node, generador: Node, contenedor: Node, extras := 
 			})
 	datos["enemigos"] = lista
 
+#Sobrescribe la partida
 	var archivo := FileAccess.open(_ruta(), FileAccess.WRITE)
 	if archivo == null:
 		return false
@@ -80,7 +77,7 @@ static func guardar(jugador: Node, generador: Node, contenedor: Node, extras := 
 	archivo.close()
 	return true
 
-#Devuelve los datos del archivo de guardado, o {} si no existe o esta corrupto
+#Devuelve los datos del archivo de guardado
 static func leer() -> Dictionary:
 	if not existe():
 		return {}
@@ -110,7 +107,7 @@ static func cargar(jugador: Node, generador: Node, contenedor: Node) -> bool:
 	#Tiempo y ritmo del spawner
 	if generador != null and datos.has("tiempo_jugado"):
 		var transcurrido: float = float(datos["tiempo_jugado"])
-		generador.tiempo_inicio = Time.get_ticks_msec() - int(transcurrido * 1000.0)
+		generador.tiempo_juego = transcurrido
 
 		if generador.has_node("TemporizadorEnemigos"):
 			var t1: Timer = generador.get_node("TemporizadorEnemigos")
@@ -120,16 +117,9 @@ static func cargar(jugador: Node, generador: Node, contenedor: Node) -> bool:
 				left1 = generador.intervalo_actual() if generador.has_method("intervalo_actual") else 2.5
 			t1.start(left1)
 
-		if generador.has_node("TemporizadorBoss"):
-			var t2: Timer = generador.get_node("TemporizadorBoss")
-			t2.stop()
-			if datos.has("boss_indice"):
-				generador.indice_boss = int(datos["boss_indice"])
-			var left2: float = float(datos.get("timer_boss_left", 0.0))
-			if left2 <= 0.0:
-				left2 = generador.espera_siguiente_boss()
-			if left2 > 0.0:
-				t2.start(left2)
+	#Los bosses se deducen del tiempo jugado
+	if generador != null and generador.has_method("recalcular_boss"):
+		generador.recalcular_boss()
 
 	#Jugador
 	if jugador != null and datos.has("jugador"):
@@ -146,7 +136,7 @@ static func cargar(jugador: Node, generador: Node, contenedor: Node) -> bool:
 			if vida_jugador.has_signal("cambio"):
 				vida_jugador.cambio.emit(vida_jugador.actual, vida_jugador.maximo)
 
-	#Enemigos: limpiar los existentes
+	#Reconstruye los enemigos vivos de la partida guardada
 	if contenedor != null:
 		for hijo in contenedor.get_children():
 			if hijo is Enemigo:
